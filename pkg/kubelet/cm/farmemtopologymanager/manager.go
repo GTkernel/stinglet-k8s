@@ -106,6 +106,12 @@ type Manager struct {
 	// to make UpdateContainerResources() calls against the containers.
 	containerRuntime runtimeService
 
+	// dcmfm is optional: if set (DCMFM_AGENT_ADDR is configured), Admit() asks
+	// it to online more far-memory capacity before giving up on a pod that
+	// doesn't fit in the zNUMA capacity known at kubelet startup. If nil,
+	// behavior is unchanged from before this field existed.
+	dcmfm *dcmfmClient
+
 	mutex sync.RWMutex
 }
 
@@ -197,6 +203,7 @@ func New(mi *cadvisor.MachineInfo,
 		allocs:          make(map[string]map[string]Allocation),
 		topo:            topo,
 		reconcilePeriod: reconcilePeriod,
+		dcmfm:           newDCMFMClientFromEnv(),
 	}, nil
 }
 
@@ -270,6 +277,17 @@ func (m *Manager) Admit(_ context.Context, attrs *lifecycle.PodAdmitAttributes) 
 		}
 
 		nNUMAsCombo, zNUMAsCombo := m.findNUMACombo(req)
+
+		// If we couldn't fit the pod because there wasn't enough far memory (as opposed to not
+		// enough CPUs, local memory, or NUMA nodes -- none of which DCMFM can help with), ask
+		// Pangaea's DCMFM Agent to online more far-memory capacity and, if it did, retry once
+		// with the refreshed topology. If dcmfm is nil (not configured) or it has nothing to
+		// give, this is a no-op and behavior is exactly as before this existed.
+		if len(nNUMAsCombo) == 0 && req.farMem > 0 {
+			if m.tryGrowFarMemCapacity(req.farMem, p, &c) {
+				nNUMAsCombo, zNUMAsCombo = m.findNUMACombo(req)
+			}
+		}
 
 		if len(nNUMAsCombo) == 0 {
 			return lifecycle.PodAdmitResult{
@@ -461,6 +479,61 @@ func (m *Manager) uniqueNeighborZNUMAs(nNUMAsGrp []int, onlyFreeCPUNNUMAs bool) 
 		}
 	}
 	return zNUMAs
+}
+
+// tryGrowFarMemCapacity asks Pangaea's DCMFM Agent to online enough additional far-memory to
+// cover shortfallBytes. Returns true if the request succeeded (the caller should re-run
+// findNUMACombo, since the topology may now have more free far memory), false if dcmfm isn't
+// configured or DCMFM reported no additional capacity is available. Caller must hold m.mutex.
+func (m *Manager) tryGrowFarMemCapacity(shortfallBytes uint64, p *v1.Pod, c *v1.Container) bool {
+	if m.dcmfm == nil {
+		return false
+	}
+
+	shortfallMB := int((shortfallBytes + (1024*1024 - 1)) / (1024 * 1024))
+	if err := m.dcmfm.requestMoreFarMem(shortfallMB, c.Name, p.Namespace, string(p.UID)); err != nil {
+		klog.InfoS("DCMFM Agent could not grow far-memory capacity",
+			"pod", klog.KObj(p), "container", c.Name, "requestedMB", shortfallMB, "err", err)
+		return false
+	}
+
+	// DCMFM Agent onlined some memory. All memory that's ever offline/onlineable on this host
+	// belongs to a zNUMA node (in both the real-CXL and fake-zNUMA cases -- regular DRAM here is
+	// never hot-pluggable), so refresh every zNUMA node's real capacity from sysfs: that's ground
+	// truth for what actually got onlined, rather than trusting a computed delta.
+	for id := range m.topo.ZNUMANodes {
+		m.refreshZNUMAFromSysfs(id)
+	}
+
+	klog.InfoS("DCMFM Agent grew far-memory capacity", "pod", klog.KObj(p), "container", c.Name, "requestedMB", shortfallMB)
+	return true
+}
+
+// refreshZNUMAFromSysfs re-reads a zNUMA node's total memory directly from sysfs and, if it grew
+// since we last knew about it, credits the growth to both AllocatableBytes and FreeBytes. This
+// leaves any memory already given out to running pods on this node untouched -- only newly
+// available capacity is added.
+func (m *Manager) refreshZNUMAFromSysfs(id int) {
+	n, ok := m.topo.ZNUMANodes[id]
+	if !ok {
+		return
+	}
+
+	newTotBytes, err := readNodeTotalMemBytes(id)
+	if err != nil {
+		klog.InfoS("failed to refresh zNUMA node from sysfs", "zNUMA", id, "err", err)
+		return
+	}
+
+	if newTotBytes <= n.TotBytes {
+		return
+	}
+
+	grownBy := newTotBytes - n.TotBytes
+	n.TotBytes = newTotBytes
+	n.AllocatableBytes += grownBy
+	n.FreeBytes += grownBy
+	klog.InfoS("zNUMA node capacity grew", "zNUMA", id, "grownByBytes", grownBy, "newTotalBytes", newTotBytes)
 }
 
 // nNUMAs is the set of nNUMA nodes to allocate `numToAlloc` CPUs from.
