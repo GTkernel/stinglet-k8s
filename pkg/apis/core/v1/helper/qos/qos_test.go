@@ -692,6 +692,13 @@ func prettyPrintPod(pod *v1.Pod) string {
 	return formatted.String()
 }
 
+func newContainer(name string, requests v1.ResourceList, limits v1.ResourceList) v1.Container {
+	return v1.Container{
+		Name:      name,
+		Resources: v1.ResourceRequirements{Requests: requests, Limits: limits},
+	}
+}
+
 func newPodWithAnnotations(name string, containers []v1.Container, keyVals ...string) *v1.Pod {
 	annotations := map[string]string{}
 	for i := range keyVals {
