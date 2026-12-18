@@ -4756,8 +4756,10 @@ type LinuxContainerResources struct {
 	Unified map[string]string `protobuf:"bytes,9,rep,name=unified,proto3" json:"unified,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	// Memory swap limit in bytes. Default 0 (not specified).
 	MemorySwapLimitInBytes int64 `protobuf:"varint,10,opt,name=memory_swap_limit_in_bytes,json=memorySwapLimitInBytes,proto3" json:"memory_swap_limit_in_bytes,omitempty"`
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	// Optional maximum amount of memory per NUMA node, for each NUMA node in cpuset_mems. Default nil (not specified).
+	MaxPerMemInBytes map[uint64]uint64 `protobuf:"bytes,11,rep,name=max_per_mem_in_bytes,json=maxPerMemInBytes,proto3" json:"max_per_mem_in_bytes,omitempty" protobuf_key:"varint,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *LinuxContainerResources) Reset() {
@@ -4858,6 +4860,13 @@ func (x *LinuxContainerResources) GetMemorySwapLimitInBytes() int64 {
 		return x.MemorySwapLimitInBytes
 	}
 	return 0
+}
+
+func (x *LinuxContainerResources) GetMaxPerMemInBytes() map[uint64]uint64 {
+	if x != nil {
+		return x.MaxPerMemInBytes
+	}
+	return nil
 }
 
 // HugepageLimit corresponds to the file`hugetlb.<hugepagesize>.limit_in_byte` in container level cgroup.
@@ -13190,7 +13199,7 @@ const file_staging_src_k8s_io_cri_api_pkg_apis_runtime_v1_api_proto_rawDesc = ""
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"2\n" +
 	"\bKeyValue\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\fR\x05value\"\x95\x04\n" +
+	"\x05value\x18\x02 \x01(\fR\x05value\"\xc5\x05\n" +
 	"\x17LinuxContainerResources\x12\x1d\n" +
 	"\n" +
 	"cpu_period\x18\x01 \x01(\x03R\tcpuPeriod\x12\x1b\n" +
@@ -13206,10 +13215,14 @@ const file_staging_src_k8s_io_cri_api_pkg_apis_runtime_v1_api_proto_rawDesc = ""
 	"\x0fhugepage_limits\x18\b \x03(\v2\x19.runtime.v1.HugepageLimitR\x0ehugepageLimits\x12J\n" +
 	"\aunified\x18\t \x03(\v20.runtime.v1.LinuxContainerResources.UnifiedEntryR\aunified\x12:\n" +
 	"\x1amemory_swap_limit_in_bytes\x18\n" +
-	" \x01(\x03R\x16memorySwapLimitInBytes\x1a:\n" +
+	" \x01(\x03R\x16memorySwapLimitInBytes\x12i\n" +
+	"\x14max_per_mem_in_bytes\x18\v \x03(\v29.runtime.v1.LinuxContainerResources.MaxPerMemInBytesEntryR\x10maxPerMemInBytes\x1a:\n" +
 	"\fUnifiedEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"B\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1aC\n" +
+	"\x15MaxPerMemInBytesEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\x04R\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\x04R\x05value:\x028\x01\"B\n" +
 	"\rHugepageLimit\x12\x1b\n" +
 	"\tpage_size\x18\x01 \x01(\tR\bpageSize\x12\x14\n" +
 	"\x05limit\x18\x02 \x01(\x04R\x05limit\"a\n" +
@@ -13944,7 +13957,7 @@ func file_staging_src_k8s_io_cri_api_pkg_apis_runtime_v1_api_proto_rawDescGZIP()
 }
 
 var file_staging_src_k8s_io_cri_api_pkg_apis_runtime_v1_api_proto_enumTypes = make([]protoimpl.EnumInfo, 15)
-var file_staging_src_k8s_io_cri_api_pkg_apis_runtime_v1_api_proto_msgTypes = make([]protoimpl.MessageInfo, 216)
+var file_staging_src_k8s_io_cri_api_pkg_apis_runtime_v1_api_proto_msgTypes = make([]protoimpl.MessageInfo, 217)
 var file_staging_src_k8s_io_cri_api_pkg_apis_runtime_v1_api_proto_goTypes = []any{
 	(Protocol)(0),                             // 0: runtime.v1.Protocol
 	(MountPropagation)(0),                     // 1: runtime.v1.MountPropagation
@@ -14161,22 +14174,23 @@ var file_staging_src_k8s_io_cri_api_pkg_apis_runtime_v1_api_proto_goTypes = []an
 	nil, // 212: runtime.v1.PodSandboxAttributes.AnnotationsEntry
 	nil, // 213: runtime.v1.ImageSpec.AnnotationsEntry
 	nil, // 214: runtime.v1.LinuxContainerResources.UnifiedEntry
-	nil, // 215: runtime.v1.ContainerConfig.LabelsEntry
-	nil, // 216: runtime.v1.ContainerConfig.AnnotationsEntry
-	nil, // 217: runtime.v1.ContainerFilter.LabelSelectorEntry
-	nil, // 218: runtime.v1.Container.LabelsEntry
-	nil, // 219: runtime.v1.Container.AnnotationsEntry
-	nil, // 220: runtime.v1.ContainerStatus.LabelsEntry
-	nil, // 221: runtime.v1.ContainerStatus.AnnotationsEntry
-	nil, // 222: runtime.v1.ContainerStatusResponse.InfoEntry
-	nil, // 223: runtime.v1.UpdateContainerResourcesRequest.AnnotationsEntry
-	nil, // 224: runtime.v1.ImageStatusResponse.InfoEntry
-	nil, // 225: runtime.v1.StatusResponse.InfoEntry
-	nil, // 226: runtime.v1.ContainerStatsFilter.LabelSelectorEntry
-	nil, // 227: runtime.v1.ContainerAttributes.LabelsEntry
-	nil, // 228: runtime.v1.ContainerAttributes.AnnotationsEntry
-	nil, // 229: runtime.v1.CheckpointPodRequest.OptionsEntry
-	nil, // 230: runtime.v1.RestorePodRequest.OptionsEntry
+	nil, // 215: runtime.v1.LinuxContainerResources.MaxPerMemInBytesEntry
+	nil, // 216: runtime.v1.ContainerConfig.LabelsEntry
+	nil, // 217: runtime.v1.ContainerConfig.AnnotationsEntry
+	nil, // 218: runtime.v1.ContainerFilter.LabelSelectorEntry
+	nil, // 219: runtime.v1.Container.LabelsEntry
+	nil, // 220: runtime.v1.Container.AnnotationsEntry
+	nil, // 221: runtime.v1.ContainerStatus.LabelsEntry
+	nil, // 222: runtime.v1.ContainerStatus.AnnotationsEntry
+	nil, // 223: runtime.v1.ContainerStatusResponse.InfoEntry
+	nil, // 224: runtime.v1.UpdateContainerResourcesRequest.AnnotationsEntry
+	nil, // 225: runtime.v1.ImageStatusResponse.InfoEntry
+	nil, // 226: runtime.v1.StatusResponse.InfoEntry
+	nil, // 227: runtime.v1.ContainerStatsFilter.LabelSelectorEntry
+	nil, // 228: runtime.v1.ContainerAttributes.LabelsEntry
+	nil, // 229: runtime.v1.ContainerAttributes.AnnotationsEntry
+	nil, // 230: runtime.v1.CheckpointPodRequest.OptionsEntry
+	nil, // 231: runtime.v1.RestorePodRequest.OptionsEntry
 }
 var file_staging_src_k8s_io_cri_api_pkg_apis_runtime_v1_api_proto_depIdxs = []int32{
 	0,   // 0: runtime.v1.PortMapping.protocol:type_name -> runtime.v1.Protocol
@@ -14279,260 +14293,261 @@ var file_staging_src_k8s_io_cri_api_pkg_apis_runtime_v1_api_proto_depIdxs = []in
 	213, // 97: runtime.v1.ImageSpec.annotations:type_name -> runtime.v1.ImageSpec.AnnotationsEntry
 	71,  // 98: runtime.v1.LinuxContainerResources.hugepage_limits:type_name -> runtime.v1.HugepageLimit
 	214, // 99: runtime.v1.LinuxContainerResources.unified:type_name -> runtime.v1.LinuxContainerResources.UnifiedEntry
-	73,  // 100: runtime.v1.LinuxContainerSecurityContext.capabilities:type_name -> runtime.v1.Capability
-	23,  // 101: runtime.v1.LinuxContainerSecurityContext.namespace_options:type_name -> runtime.v1.NamespaceOption
-	72,  // 102: runtime.v1.LinuxContainerSecurityContext.selinux_options:type_name -> runtime.v1.SELinuxOption
-	24,  // 103: runtime.v1.LinuxContainerSecurityContext.run_as_user:type_name -> runtime.v1.Int64Value
-	24,  // 104: runtime.v1.LinuxContainerSecurityContext.run_as_group:type_name -> runtime.v1.Int64Value
-	3,   // 105: runtime.v1.LinuxContainerSecurityContext.supplemental_groups_policy:type_name -> runtime.v1.SupplementalGroupsPolicy
-	26,  // 106: runtime.v1.LinuxContainerSecurityContext.seccomp:type_name -> runtime.v1.SecurityProfile
-	26,  // 107: runtime.v1.LinuxContainerSecurityContext.apparmor:type_name -> runtime.v1.SecurityProfile
-	6,   // 108: runtime.v1.LinuxContainerSecurityContext.cgroup_mount_mode:type_name -> runtime.v1.CgroupMountMode
-	75,  // 109: runtime.v1.LinuxContainerSecurityContext.ulimits:type_name -> runtime.v1.Ulimit
-	24,  // 110: runtime.v1.Ulimit.soft:type_name -> runtime.v1.Int64Value
-	24,  // 111: runtime.v1.Ulimit.hard:type_name -> runtime.v1.Int64Value
-	70,  // 112: runtime.v1.LinuxContainerConfig.resources:type_name -> runtime.v1.LinuxContainerResources
-	74,  // 113: runtime.v1.LinuxContainerConfig.security_context:type_name -> runtime.v1.LinuxContainerSecurityContext
-	2,   // 114: runtime.v1.WindowsNamespaceOption.network:type_name -> runtime.v1.NamespaceMode
-	78,  // 115: runtime.v1.WindowsSandboxSecurityContext.namespace_options:type_name -> runtime.v1.WindowsNamespaceOption
-	79,  // 116: runtime.v1.WindowsPodSandboxConfig.security_context:type_name -> runtime.v1.WindowsSandboxSecurityContext
-	83,  // 117: runtime.v1.WindowsContainerConfig.resources:type_name -> runtime.v1.WindowsContainerResources
-	81,  // 118: runtime.v1.WindowsContainerConfig.security_context:type_name -> runtime.v1.WindowsContainerSecurityContext
-	84,  // 119: runtime.v1.WindowsContainerResources.affinity_cpus:type_name -> runtime.v1.WindowsCpuGroupAffinity
-	85,  // 120: runtime.v1.ContainerConfig.metadata:type_name -> runtime.v1.ContainerMetadata
-	68,  // 121: runtime.v1.ContainerConfig.image:type_name -> runtime.v1.ImageSpec
-	69,  // 122: runtime.v1.ContainerConfig.envs:type_name -> runtime.v1.KeyValue
-	19,  // 123: runtime.v1.ContainerConfig.mounts:type_name -> runtime.v1.Mount
-	86,  // 124: runtime.v1.ContainerConfig.devices:type_name -> runtime.v1.Device
-	215, // 125: runtime.v1.ContainerConfig.labels:type_name -> runtime.v1.ContainerConfig.LabelsEntry
-	216, // 126: runtime.v1.ContainerConfig.annotations:type_name -> runtime.v1.ContainerConfig.AnnotationsEntry
-	76,  // 127: runtime.v1.ContainerConfig.linux:type_name -> runtime.v1.LinuxContainerConfig
-	82,  // 128: runtime.v1.ContainerConfig.windows:type_name -> runtime.v1.WindowsContainerConfig
-	87,  // 129: runtime.v1.ContainerConfig.CDI_devices:type_name -> runtime.v1.CDIDevice
-	7,   // 130: runtime.v1.ContainerConfig.stop_signal:type_name -> runtime.v1.Signal
-	88,  // 131: runtime.v1.CreateContainerRequest.config:type_name -> runtime.v1.ContainerConfig
-	30,  // 132: runtime.v1.CreateContainerRequest.sandbox_config:type_name -> runtime.v1.PodSandboxConfig
-	8,   // 133: runtime.v1.ContainerStateValue.state:type_name -> runtime.v1.ContainerState
-	97,  // 134: runtime.v1.ContainerFilter.state:type_name -> runtime.v1.ContainerStateValue
-	217, // 135: runtime.v1.ContainerFilter.label_selector:type_name -> runtime.v1.ContainerFilter.LabelSelectorEntry
-	98,  // 136: runtime.v1.ListContainersRequest.filter:type_name -> runtime.v1.ContainerFilter
-	85,  // 137: runtime.v1.Container.metadata:type_name -> runtime.v1.ContainerMetadata
-	68,  // 138: runtime.v1.Container.image:type_name -> runtime.v1.ImageSpec
-	8,   // 139: runtime.v1.Container.state:type_name -> runtime.v1.ContainerState
-	218, // 140: runtime.v1.Container.labels:type_name -> runtime.v1.Container.LabelsEntry
-	219, // 141: runtime.v1.Container.annotations:type_name -> runtime.v1.Container.AnnotationsEntry
-	100, // 142: runtime.v1.ListContainersResponse.containers:type_name -> runtime.v1.Container
-	98,  // 143: runtime.v1.StreamContainersRequest.filter:type_name -> runtime.v1.ContainerFilter
-	100, // 144: runtime.v1.StreamContainersResponse.containers:type_name -> runtime.v1.Container
-	85,  // 145: runtime.v1.ContainerStatus.metadata:type_name -> runtime.v1.ContainerMetadata
-	8,   // 146: runtime.v1.ContainerStatus.state:type_name -> runtime.v1.ContainerState
-	68,  // 147: runtime.v1.ContainerStatus.image:type_name -> runtime.v1.ImageSpec
-	220, // 148: runtime.v1.ContainerStatus.labels:type_name -> runtime.v1.ContainerStatus.LabelsEntry
-	221, // 149: runtime.v1.ContainerStatus.annotations:type_name -> runtime.v1.ContainerStatus.AnnotationsEntry
-	19,  // 150: runtime.v1.ContainerStatus.mounts:type_name -> runtime.v1.Mount
-	107, // 151: runtime.v1.ContainerStatus.resources:type_name -> runtime.v1.ContainerResources
-	108, // 152: runtime.v1.ContainerStatus.user:type_name -> runtime.v1.ContainerUser
-	7,   // 153: runtime.v1.ContainerStatus.stop_signal:type_name -> runtime.v1.Signal
-	105, // 154: runtime.v1.ContainerStatusResponse.status:type_name -> runtime.v1.ContainerStatus
-	222, // 155: runtime.v1.ContainerStatusResponse.info:type_name -> runtime.v1.ContainerStatusResponse.InfoEntry
-	70,  // 156: runtime.v1.ContainerResources.linux:type_name -> runtime.v1.LinuxContainerResources
-	83,  // 157: runtime.v1.ContainerResources.windows:type_name -> runtime.v1.WindowsContainerResources
-	77,  // 158: runtime.v1.ContainerUser.linux:type_name -> runtime.v1.LinuxContainerUser
-	70,  // 159: runtime.v1.UpdateContainerResourcesRequest.linux:type_name -> runtime.v1.LinuxContainerResources
-	83,  // 160: runtime.v1.UpdateContainerResourcesRequest.windows:type_name -> runtime.v1.WindowsContainerResources
-	223, // 161: runtime.v1.UpdateContainerResourcesRequest.annotations:type_name -> runtime.v1.UpdateContainerResourcesRequest.AnnotationsEntry
-	68,  // 162: runtime.v1.ImageFilter.image:type_name -> runtime.v1.ImageSpec
-	119, // 163: runtime.v1.ListImagesRequest.filter:type_name -> runtime.v1.ImageFilter
-	24,  // 164: runtime.v1.Image.uid:type_name -> runtime.v1.Int64Value
-	68,  // 165: runtime.v1.Image.spec:type_name -> runtime.v1.ImageSpec
-	121, // 166: runtime.v1.ListImagesResponse.images:type_name -> runtime.v1.Image
-	119, // 167: runtime.v1.StreamImagesRequest.filter:type_name -> runtime.v1.ImageFilter
-	121, // 168: runtime.v1.StreamImagesResponse.images:type_name -> runtime.v1.Image
-	68,  // 169: runtime.v1.ImageStatusRequest.image:type_name -> runtime.v1.ImageSpec
-	121, // 170: runtime.v1.ImageStatusResponse.image:type_name -> runtime.v1.Image
-	224, // 171: runtime.v1.ImageStatusResponse.info:type_name -> runtime.v1.ImageStatusResponse.InfoEntry
-	68,  // 172: runtime.v1.PullImageRequest.image:type_name -> runtime.v1.ImageSpec
-	127, // 173: runtime.v1.PullImageRequest.auth:type_name -> runtime.v1.AuthConfig
-	30,  // 174: runtime.v1.PullImageRequest.sandbox_config:type_name -> runtime.v1.PodSandboxConfig
-	68,  // 175: runtime.v1.PullSecurityProfileRequest.image:type_name -> runtime.v1.ImageSpec
-	127, // 176: runtime.v1.PullSecurityProfileRequest.auth:type_name -> runtime.v1.AuthConfig
-	30,  // 177: runtime.v1.PullSecurityProfileRequest.sandbox_config:type_name -> runtime.v1.PodSandboxConfig
-	9,   // 178: runtime.v1.PullSecurityProfileRequest.profile_kind:type_name -> runtime.v1.SecurityProfileKind
-	133, // 179: runtime.v1.ListSecurityProfilesResponse.profiles:type_name -> runtime.v1.SecurityProfileInfo
-	68,  // 180: runtime.v1.RemoveImageRequest.image:type_name -> runtime.v1.ImageSpec
-	139, // 181: runtime.v1.RuntimeConfig.network_config:type_name -> runtime.v1.NetworkConfig
-	140, // 182: runtime.v1.UpdateRuntimeConfigRequest.runtime_config:type_name -> runtime.v1.RuntimeConfig
-	143, // 183: runtime.v1.RuntimeStatus.conditions:type_name -> runtime.v1.RuntimeCondition
-	146, // 184: runtime.v1.RuntimeHandler.features:type_name -> runtime.v1.RuntimeHandlerFeatures
-	144, // 185: runtime.v1.StatusResponse.status:type_name -> runtime.v1.RuntimeStatus
-	225, // 186: runtime.v1.StatusResponse.info:type_name -> runtime.v1.StatusResponse.InfoEntry
-	147, // 187: runtime.v1.StatusResponse.runtime_handlers:type_name -> runtime.v1.RuntimeHandler
-	148, // 188: runtime.v1.StatusResponse.features:type_name -> runtime.v1.RuntimeFeatures
-	153, // 189: runtime.v1.FilesystemUsage.fs_id:type_name -> runtime.v1.FilesystemIdentifier
-	151, // 190: runtime.v1.FilesystemUsage.used_bytes:type_name -> runtime.v1.UInt64Value
-	151, // 191: runtime.v1.FilesystemUsage.inodes_used:type_name -> runtime.v1.UInt64Value
-	153, // 192: runtime.v1.WindowsFilesystemUsage.fs_id:type_name -> runtime.v1.FilesystemIdentifier
-	151, // 193: runtime.v1.WindowsFilesystemUsage.used_bytes:type_name -> runtime.v1.UInt64Value
-	154, // 194: runtime.v1.ImageFsInfoResponse.image_filesystems:type_name -> runtime.v1.FilesystemUsage
-	154, // 195: runtime.v1.ImageFsInfoResponse.container_filesystems:type_name -> runtime.v1.FilesystemUsage
-	165, // 196: runtime.v1.ContainerStatsResponse.stats:type_name -> runtime.v1.ContainerStats
-	160, // 197: runtime.v1.ListContainerStatsRequest.filter:type_name -> runtime.v1.ContainerStatsFilter
-	226, // 198: runtime.v1.ContainerStatsFilter.label_selector:type_name -> runtime.v1.ContainerStatsFilter.LabelSelectorEntry
-	165, // 199: runtime.v1.ListContainerStatsResponse.stats:type_name -> runtime.v1.ContainerStats
-	160, // 200: runtime.v1.StreamContainerStatsRequest.filter:type_name -> runtime.v1.ContainerStatsFilter
-	165, // 201: runtime.v1.StreamContainerStatsResponse.container_stats:type_name -> runtime.v1.ContainerStats
-	85,  // 202: runtime.v1.ContainerAttributes.metadata:type_name -> runtime.v1.ContainerMetadata
-	227, // 203: runtime.v1.ContainerAttributes.labels:type_name -> runtime.v1.ContainerAttributes.LabelsEntry
-	228, // 204: runtime.v1.ContainerAttributes.annotations:type_name -> runtime.v1.ContainerAttributes.AnnotationsEntry
-	164, // 205: runtime.v1.ContainerStats.attributes:type_name -> runtime.v1.ContainerAttributes
-	169, // 206: runtime.v1.ContainerStats.cpu:type_name -> runtime.v1.CpuUsage
-	171, // 207: runtime.v1.ContainerStats.memory:type_name -> runtime.v1.MemoryUsage
-	154, // 208: runtime.v1.ContainerStats.writable_layer:type_name -> runtime.v1.FilesystemUsage
-	173, // 209: runtime.v1.ContainerStats.swap:type_name -> runtime.v1.SwapUsage
-	172, // 210: runtime.v1.ContainerStats.io:type_name -> runtime.v1.IoUsage
-	164, // 211: runtime.v1.WindowsContainerStats.attributes:type_name -> runtime.v1.ContainerAttributes
-	170, // 212: runtime.v1.WindowsContainerStats.cpu:type_name -> runtime.v1.WindowsCpuUsage
-	174, // 213: runtime.v1.WindowsContainerStats.memory:type_name -> runtime.v1.WindowsMemoryUsage
-	155, // 214: runtime.v1.WindowsContainerStats.writable_layer:type_name -> runtime.v1.WindowsFilesystemUsage
-	168, // 215: runtime.v1.PsiStats.Full:type_name -> runtime.v1.PsiData
-	168, // 216: runtime.v1.PsiStats.Some:type_name -> runtime.v1.PsiData
-	151, // 217: runtime.v1.CpuUsage.usage_core_nano_seconds:type_name -> runtime.v1.UInt64Value
-	151, // 218: runtime.v1.CpuUsage.usage_nano_cores:type_name -> runtime.v1.UInt64Value
-	167, // 219: runtime.v1.CpuUsage.psi:type_name -> runtime.v1.PsiStats
-	151, // 220: runtime.v1.WindowsCpuUsage.usage_core_nano_seconds:type_name -> runtime.v1.UInt64Value
-	151, // 221: runtime.v1.WindowsCpuUsage.usage_nano_cores:type_name -> runtime.v1.UInt64Value
-	151, // 222: runtime.v1.MemoryUsage.working_set_bytes:type_name -> runtime.v1.UInt64Value
-	151, // 223: runtime.v1.MemoryUsage.available_bytes:type_name -> runtime.v1.UInt64Value
-	151, // 224: runtime.v1.MemoryUsage.usage_bytes:type_name -> runtime.v1.UInt64Value
-	151, // 225: runtime.v1.MemoryUsage.rss_bytes:type_name -> runtime.v1.UInt64Value
-	151, // 226: runtime.v1.MemoryUsage.page_faults:type_name -> runtime.v1.UInt64Value
-	151, // 227: runtime.v1.MemoryUsage.major_page_faults:type_name -> runtime.v1.UInt64Value
-	167, // 228: runtime.v1.MemoryUsage.psi:type_name -> runtime.v1.PsiStats
-	167, // 229: runtime.v1.IoUsage.psi:type_name -> runtime.v1.PsiStats
-	151, // 230: runtime.v1.SwapUsage.swap_available_bytes:type_name -> runtime.v1.UInt64Value
-	151, // 231: runtime.v1.SwapUsage.swap_usage_bytes:type_name -> runtime.v1.UInt64Value
-	151, // 232: runtime.v1.WindowsMemoryUsage.working_set_bytes:type_name -> runtime.v1.UInt64Value
-	151, // 233: runtime.v1.WindowsMemoryUsage.available_bytes:type_name -> runtime.v1.UInt64Value
-	151, // 234: runtime.v1.WindowsMemoryUsage.page_faults:type_name -> runtime.v1.UInt64Value
-	151, // 235: runtime.v1.WindowsMemoryUsage.commit_memory_bytes:type_name -> runtime.v1.UInt64Value
-	229, // 236: runtime.v1.CheckpointPodRequest.options:type_name -> runtime.v1.CheckpointPodRequest.OptionsEntry
-	30,  // 237: runtime.v1.RestorePodRequest.config:type_name -> runtime.v1.PodSandboxConfig
-	230, // 238: runtime.v1.RestorePodRequest.options:type_name -> runtime.v1.RestorePodRequest.OptionsEntry
-	88,  // 239: runtime.v1.RestorePodRequest.container_configs:type_name -> runtime.v1.ContainerConfig
-	182, // 240: runtime.v1.RestorePodResponse.restored_containers:type_name -> runtime.v1.RestoredContainer
-	10,  // 241: runtime.v1.ContainerEventResponse.container_event_type:type_name -> runtime.v1.ContainerEventType
-	42,  // 242: runtime.v1.ContainerEventResponse.pod_sandbox_status:type_name -> runtime.v1.PodSandboxStatus
-	105, // 243: runtime.v1.ContainerEventResponse.containers_statuses:type_name -> runtime.v1.ContainerStatus
-	188, // 244: runtime.v1.ListMetricDescriptorsResponse.descriptors:type_name -> runtime.v1.MetricDescriptor
-	193, // 245: runtime.v1.ListPodSandboxMetricsResponse.pod_metrics:type_name -> runtime.v1.PodSandboxMetrics
-	193, // 246: runtime.v1.StreamPodSandboxMetricsResponse.pod_sandbox_metrics:type_name -> runtime.v1.PodSandboxMetrics
-	195, // 247: runtime.v1.PodSandboxMetrics.metrics:type_name -> runtime.v1.Metric
-	194, // 248: runtime.v1.PodSandboxMetrics.container_metrics:type_name -> runtime.v1.ContainerMetrics
-	195, // 249: runtime.v1.ContainerMetrics.metrics:type_name -> runtime.v1.Metric
-	11,  // 250: runtime.v1.Metric.metric_type:type_name -> runtime.v1.MetricType
-	151, // 251: runtime.v1.Metric.value:type_name -> runtime.v1.UInt64Value
-	152, // 252: runtime.v1.Metric.double_value:type_name -> runtime.v1.DoubleValue
-	198, // 253: runtime.v1.RuntimeConfigResponse.linux:type_name -> runtime.v1.LinuxRuntimeConfiguration
-	12,  // 254: runtime.v1.LinuxRuntimeConfiguration.cgroup_driver:type_name -> runtime.v1.CgroupDriver
-	70,  // 255: runtime.v1.UpdatePodSandboxResourcesRequest.overhead:type_name -> runtime.v1.LinuxContainerResources
-	70,  // 256: runtime.v1.UpdatePodSandboxResourcesRequest.resources:type_name -> runtime.v1.LinuxContainerResources
-	15,  // 257: runtime.v1.RuntimeService.Version:input_type -> runtime.v1.VersionRequest
-	31,  // 258: runtime.v1.RuntimeService.RunPodSandbox:input_type -> runtime.v1.RunPodSandboxRequest
-	33,  // 259: runtime.v1.RuntimeService.StopPodSandbox:input_type -> runtime.v1.StopPodSandboxRequest
-	35,  // 260: runtime.v1.RuntimeService.RemovePodSandbox:input_type -> runtime.v1.RemovePodSandboxRequest
-	37,  // 261: runtime.v1.RuntimeService.PodSandboxStatus:input_type -> runtime.v1.PodSandboxStatusRequest
-	46,  // 262: runtime.v1.RuntimeService.ListPodSandbox:input_type -> runtime.v1.ListPodSandboxRequest
-	49,  // 263: runtime.v1.RuntimeService.StreamPodSandboxes:input_type -> runtime.v1.StreamPodSandboxesRequest
-	89,  // 264: runtime.v1.RuntimeService.CreateContainer:input_type -> runtime.v1.CreateContainerRequest
-	91,  // 265: runtime.v1.RuntimeService.StartContainer:input_type -> runtime.v1.StartContainerRequest
-	93,  // 266: runtime.v1.RuntimeService.StopContainer:input_type -> runtime.v1.StopContainerRequest
-	95,  // 267: runtime.v1.RuntimeService.RemoveContainer:input_type -> runtime.v1.RemoveContainerRequest
-	99,  // 268: runtime.v1.RuntimeService.ListContainers:input_type -> runtime.v1.ListContainersRequest
-	102, // 269: runtime.v1.RuntimeService.StreamContainers:input_type -> runtime.v1.StreamContainersRequest
-	104, // 270: runtime.v1.RuntimeService.ContainerStatus:input_type -> runtime.v1.ContainerStatusRequest
-	109, // 271: runtime.v1.RuntimeService.UpdateContainerResources:input_type -> runtime.v1.UpdateContainerResourcesRequest
-	175, // 272: runtime.v1.RuntimeService.ReopenContainerLog:input_type -> runtime.v1.ReopenContainerLogRequest
-	111, // 273: runtime.v1.RuntimeService.ExecSync:input_type -> runtime.v1.ExecSyncRequest
-	113, // 274: runtime.v1.RuntimeService.Exec:input_type -> runtime.v1.ExecRequest
-	115, // 275: runtime.v1.RuntimeService.Attach:input_type -> runtime.v1.AttachRequest
-	117, // 276: runtime.v1.RuntimeService.PortForward:input_type -> runtime.v1.PortForwardRequest
-	157, // 277: runtime.v1.RuntimeService.ContainerStats:input_type -> runtime.v1.ContainerStatsRequest
-	159, // 278: runtime.v1.RuntimeService.ListContainerStats:input_type -> runtime.v1.ListContainerStatsRequest
-	162, // 279: runtime.v1.RuntimeService.StreamContainerStats:input_type -> runtime.v1.StreamContainerStatsRequest
-	51,  // 280: runtime.v1.RuntimeService.PodSandboxStats:input_type -> runtime.v1.PodSandboxStatsRequest
-	54,  // 281: runtime.v1.RuntimeService.ListPodSandboxStats:input_type -> runtime.v1.ListPodSandboxStatsRequest
-	56,  // 282: runtime.v1.RuntimeService.StreamPodSandboxStats:input_type -> runtime.v1.StreamPodSandboxStatsRequest
-	141, // 283: runtime.v1.RuntimeService.UpdateRuntimeConfig:input_type -> runtime.v1.UpdateRuntimeConfigRequest
-	145, // 284: runtime.v1.RuntimeService.Status:input_type -> runtime.v1.StatusRequest
-	177, // 285: runtime.v1.RuntimeService.CheckpointContainer:input_type -> runtime.v1.CheckpointContainerRequest
-	179, // 286: runtime.v1.RuntimeService.CheckpointPod:input_type -> runtime.v1.CheckpointPodRequest
-	181, // 287: runtime.v1.RuntimeService.RestorePod:input_type -> runtime.v1.RestorePodRequest
-	184, // 288: runtime.v1.RuntimeService.GetContainerEvents:input_type -> runtime.v1.GetEventsRequest
-	186, // 289: runtime.v1.RuntimeService.ListMetricDescriptors:input_type -> runtime.v1.ListMetricDescriptorsRequest
-	189, // 290: runtime.v1.RuntimeService.ListPodSandboxMetrics:input_type -> runtime.v1.ListPodSandboxMetricsRequest
-	191, // 291: runtime.v1.RuntimeService.StreamPodSandboxMetrics:input_type -> runtime.v1.StreamPodSandboxMetricsRequest
-	196, // 292: runtime.v1.RuntimeService.RuntimeConfig:input_type -> runtime.v1.RuntimeConfigRequest
-	199, // 293: runtime.v1.RuntimeService.UpdatePodSandboxResources:input_type -> runtime.v1.UpdatePodSandboxResourcesRequest
-	120, // 294: runtime.v1.ImageService.ListImages:input_type -> runtime.v1.ListImagesRequest
-	123, // 295: runtime.v1.ImageService.StreamImages:input_type -> runtime.v1.StreamImagesRequest
-	125, // 296: runtime.v1.ImageService.ImageStatus:input_type -> runtime.v1.ImageStatusRequest
-	128, // 297: runtime.v1.ImageService.PullImage:input_type -> runtime.v1.PullImageRequest
-	130, // 298: runtime.v1.ImageService.PullSecurityProfile:input_type -> runtime.v1.PullSecurityProfileRequest
-	132, // 299: runtime.v1.ImageService.ListSecurityProfiles:input_type -> runtime.v1.ListSecurityProfilesRequest
-	135, // 300: runtime.v1.ImageService.RemoveSecurityProfile:input_type -> runtime.v1.RemoveSecurityProfileRequest
-	137, // 301: runtime.v1.ImageService.RemoveImage:input_type -> runtime.v1.RemoveImageRequest
-	150, // 302: runtime.v1.ImageService.ImageFsInfo:input_type -> runtime.v1.ImageFsInfoRequest
-	16,  // 303: runtime.v1.RuntimeService.Version:output_type -> runtime.v1.VersionResponse
-	32,  // 304: runtime.v1.RuntimeService.RunPodSandbox:output_type -> runtime.v1.RunPodSandboxResponse
-	34,  // 305: runtime.v1.RuntimeService.StopPodSandbox:output_type -> runtime.v1.StopPodSandboxResponse
-	36,  // 306: runtime.v1.RuntimeService.RemovePodSandbox:output_type -> runtime.v1.RemovePodSandboxResponse
-	43,  // 307: runtime.v1.RuntimeService.PodSandboxStatus:output_type -> runtime.v1.PodSandboxStatusResponse
-	48,  // 308: runtime.v1.RuntimeService.ListPodSandbox:output_type -> runtime.v1.ListPodSandboxResponse
-	50,  // 309: runtime.v1.RuntimeService.StreamPodSandboxes:output_type -> runtime.v1.StreamPodSandboxesResponse
-	90,  // 310: runtime.v1.RuntimeService.CreateContainer:output_type -> runtime.v1.CreateContainerResponse
-	92,  // 311: runtime.v1.RuntimeService.StartContainer:output_type -> runtime.v1.StartContainerResponse
-	94,  // 312: runtime.v1.RuntimeService.StopContainer:output_type -> runtime.v1.StopContainerResponse
-	96,  // 313: runtime.v1.RuntimeService.RemoveContainer:output_type -> runtime.v1.RemoveContainerResponse
-	101, // 314: runtime.v1.RuntimeService.ListContainers:output_type -> runtime.v1.ListContainersResponse
-	103, // 315: runtime.v1.RuntimeService.StreamContainers:output_type -> runtime.v1.StreamContainersResponse
-	106, // 316: runtime.v1.RuntimeService.ContainerStatus:output_type -> runtime.v1.ContainerStatusResponse
-	110, // 317: runtime.v1.RuntimeService.UpdateContainerResources:output_type -> runtime.v1.UpdateContainerResourcesResponse
-	176, // 318: runtime.v1.RuntimeService.ReopenContainerLog:output_type -> runtime.v1.ReopenContainerLogResponse
-	112, // 319: runtime.v1.RuntimeService.ExecSync:output_type -> runtime.v1.ExecSyncResponse
-	114, // 320: runtime.v1.RuntimeService.Exec:output_type -> runtime.v1.ExecResponse
-	116, // 321: runtime.v1.RuntimeService.Attach:output_type -> runtime.v1.AttachResponse
-	118, // 322: runtime.v1.RuntimeService.PortForward:output_type -> runtime.v1.PortForwardResponse
-	158, // 323: runtime.v1.RuntimeService.ContainerStats:output_type -> runtime.v1.ContainerStatsResponse
-	161, // 324: runtime.v1.RuntimeService.ListContainerStats:output_type -> runtime.v1.ListContainerStatsResponse
-	163, // 325: runtime.v1.RuntimeService.StreamContainerStats:output_type -> runtime.v1.StreamContainerStatsResponse
-	52,  // 326: runtime.v1.RuntimeService.PodSandboxStats:output_type -> runtime.v1.PodSandboxStatsResponse
-	55,  // 327: runtime.v1.RuntimeService.ListPodSandboxStats:output_type -> runtime.v1.ListPodSandboxStatsResponse
-	57,  // 328: runtime.v1.RuntimeService.StreamPodSandboxStats:output_type -> runtime.v1.StreamPodSandboxStatsResponse
-	142, // 329: runtime.v1.RuntimeService.UpdateRuntimeConfig:output_type -> runtime.v1.UpdateRuntimeConfigResponse
-	149, // 330: runtime.v1.RuntimeService.Status:output_type -> runtime.v1.StatusResponse
-	178, // 331: runtime.v1.RuntimeService.CheckpointContainer:output_type -> runtime.v1.CheckpointContainerResponse
-	180, // 332: runtime.v1.RuntimeService.CheckpointPod:output_type -> runtime.v1.CheckpointPodResponse
-	183, // 333: runtime.v1.RuntimeService.RestorePod:output_type -> runtime.v1.RestorePodResponse
-	185, // 334: runtime.v1.RuntimeService.GetContainerEvents:output_type -> runtime.v1.ContainerEventResponse
-	187, // 335: runtime.v1.RuntimeService.ListMetricDescriptors:output_type -> runtime.v1.ListMetricDescriptorsResponse
-	190, // 336: runtime.v1.RuntimeService.ListPodSandboxMetrics:output_type -> runtime.v1.ListPodSandboxMetricsResponse
-	192, // 337: runtime.v1.RuntimeService.StreamPodSandboxMetrics:output_type -> runtime.v1.StreamPodSandboxMetricsResponse
-	197, // 338: runtime.v1.RuntimeService.RuntimeConfig:output_type -> runtime.v1.RuntimeConfigResponse
-	200, // 339: runtime.v1.RuntimeService.UpdatePodSandboxResources:output_type -> runtime.v1.UpdatePodSandboxResourcesResponse
-	122, // 340: runtime.v1.ImageService.ListImages:output_type -> runtime.v1.ListImagesResponse
-	124, // 341: runtime.v1.ImageService.StreamImages:output_type -> runtime.v1.StreamImagesResponse
-	126, // 342: runtime.v1.ImageService.ImageStatus:output_type -> runtime.v1.ImageStatusResponse
-	129, // 343: runtime.v1.ImageService.PullImage:output_type -> runtime.v1.PullImageResponse
-	131, // 344: runtime.v1.ImageService.PullSecurityProfile:output_type -> runtime.v1.PullSecurityProfileResponse
-	134, // 345: runtime.v1.ImageService.ListSecurityProfiles:output_type -> runtime.v1.ListSecurityProfilesResponse
-	136, // 346: runtime.v1.ImageService.RemoveSecurityProfile:output_type -> runtime.v1.RemoveSecurityProfileResponse
-	138, // 347: runtime.v1.ImageService.RemoveImage:output_type -> runtime.v1.RemoveImageResponse
-	156, // 348: runtime.v1.ImageService.ImageFsInfo:output_type -> runtime.v1.ImageFsInfoResponse
-	303, // [303:349] is the sub-list for method output_type
-	257, // [257:303] is the sub-list for method input_type
-	257, // [257:257] is the sub-list for extension type_name
-	257, // [257:257] is the sub-list for extension extendee
-	0,   // [0:257] is the sub-list for field type_name
+	215, // 100: runtime.v1.LinuxContainerResources.max_per_mem_in_bytes:type_name -> runtime.v1.LinuxContainerResources.MaxPerMemInBytesEntry
+	73,  // 101: runtime.v1.LinuxContainerSecurityContext.capabilities:type_name -> runtime.v1.Capability
+	23,  // 102: runtime.v1.LinuxContainerSecurityContext.namespace_options:type_name -> runtime.v1.NamespaceOption
+	72,  // 103: runtime.v1.LinuxContainerSecurityContext.selinux_options:type_name -> runtime.v1.SELinuxOption
+	24,  // 104: runtime.v1.LinuxContainerSecurityContext.run_as_user:type_name -> runtime.v1.Int64Value
+	24,  // 105: runtime.v1.LinuxContainerSecurityContext.run_as_group:type_name -> runtime.v1.Int64Value
+	3,   // 106: runtime.v1.LinuxContainerSecurityContext.supplemental_groups_policy:type_name -> runtime.v1.SupplementalGroupsPolicy
+	26,  // 107: runtime.v1.LinuxContainerSecurityContext.seccomp:type_name -> runtime.v1.SecurityProfile
+	26,  // 108: runtime.v1.LinuxContainerSecurityContext.apparmor:type_name -> runtime.v1.SecurityProfile
+	6,   // 109: runtime.v1.LinuxContainerSecurityContext.cgroup_mount_mode:type_name -> runtime.v1.CgroupMountMode
+	75,  // 110: runtime.v1.LinuxContainerSecurityContext.ulimits:type_name -> runtime.v1.Ulimit
+	24,  // 111: runtime.v1.Ulimit.soft:type_name -> runtime.v1.Int64Value
+	24,  // 112: runtime.v1.Ulimit.hard:type_name -> runtime.v1.Int64Value
+	70,  // 113: runtime.v1.LinuxContainerConfig.resources:type_name -> runtime.v1.LinuxContainerResources
+	74,  // 114: runtime.v1.LinuxContainerConfig.security_context:type_name -> runtime.v1.LinuxContainerSecurityContext
+	2,   // 115: runtime.v1.WindowsNamespaceOption.network:type_name -> runtime.v1.NamespaceMode
+	78,  // 116: runtime.v1.WindowsSandboxSecurityContext.namespace_options:type_name -> runtime.v1.WindowsNamespaceOption
+	79,  // 117: runtime.v1.WindowsPodSandboxConfig.security_context:type_name -> runtime.v1.WindowsSandboxSecurityContext
+	83,  // 118: runtime.v1.WindowsContainerConfig.resources:type_name -> runtime.v1.WindowsContainerResources
+	81,  // 119: runtime.v1.WindowsContainerConfig.security_context:type_name -> runtime.v1.WindowsContainerSecurityContext
+	84,  // 120: runtime.v1.WindowsContainerResources.affinity_cpus:type_name -> runtime.v1.WindowsCpuGroupAffinity
+	85,  // 121: runtime.v1.ContainerConfig.metadata:type_name -> runtime.v1.ContainerMetadata
+	68,  // 122: runtime.v1.ContainerConfig.image:type_name -> runtime.v1.ImageSpec
+	69,  // 123: runtime.v1.ContainerConfig.envs:type_name -> runtime.v1.KeyValue
+	19,  // 124: runtime.v1.ContainerConfig.mounts:type_name -> runtime.v1.Mount
+	86,  // 125: runtime.v1.ContainerConfig.devices:type_name -> runtime.v1.Device
+	216, // 126: runtime.v1.ContainerConfig.labels:type_name -> runtime.v1.ContainerConfig.LabelsEntry
+	217, // 127: runtime.v1.ContainerConfig.annotations:type_name -> runtime.v1.ContainerConfig.AnnotationsEntry
+	76,  // 128: runtime.v1.ContainerConfig.linux:type_name -> runtime.v1.LinuxContainerConfig
+	82,  // 129: runtime.v1.ContainerConfig.windows:type_name -> runtime.v1.WindowsContainerConfig
+	87,  // 130: runtime.v1.ContainerConfig.CDI_devices:type_name -> runtime.v1.CDIDevice
+	7,   // 131: runtime.v1.ContainerConfig.stop_signal:type_name -> runtime.v1.Signal
+	88,  // 132: runtime.v1.CreateContainerRequest.config:type_name -> runtime.v1.ContainerConfig
+	30,  // 133: runtime.v1.CreateContainerRequest.sandbox_config:type_name -> runtime.v1.PodSandboxConfig
+	8,   // 134: runtime.v1.ContainerStateValue.state:type_name -> runtime.v1.ContainerState
+	97,  // 135: runtime.v1.ContainerFilter.state:type_name -> runtime.v1.ContainerStateValue
+	218, // 136: runtime.v1.ContainerFilter.label_selector:type_name -> runtime.v1.ContainerFilter.LabelSelectorEntry
+	98,  // 137: runtime.v1.ListContainersRequest.filter:type_name -> runtime.v1.ContainerFilter
+	85,  // 138: runtime.v1.Container.metadata:type_name -> runtime.v1.ContainerMetadata
+	68,  // 139: runtime.v1.Container.image:type_name -> runtime.v1.ImageSpec
+	8,   // 140: runtime.v1.Container.state:type_name -> runtime.v1.ContainerState
+	219, // 141: runtime.v1.Container.labels:type_name -> runtime.v1.Container.LabelsEntry
+	220, // 142: runtime.v1.Container.annotations:type_name -> runtime.v1.Container.AnnotationsEntry
+	100, // 143: runtime.v1.ListContainersResponse.containers:type_name -> runtime.v1.Container
+	98,  // 144: runtime.v1.StreamContainersRequest.filter:type_name -> runtime.v1.ContainerFilter
+	100, // 145: runtime.v1.StreamContainersResponse.containers:type_name -> runtime.v1.Container
+	85,  // 146: runtime.v1.ContainerStatus.metadata:type_name -> runtime.v1.ContainerMetadata
+	8,   // 147: runtime.v1.ContainerStatus.state:type_name -> runtime.v1.ContainerState
+	68,  // 148: runtime.v1.ContainerStatus.image:type_name -> runtime.v1.ImageSpec
+	221, // 149: runtime.v1.ContainerStatus.labels:type_name -> runtime.v1.ContainerStatus.LabelsEntry
+	222, // 150: runtime.v1.ContainerStatus.annotations:type_name -> runtime.v1.ContainerStatus.AnnotationsEntry
+	19,  // 151: runtime.v1.ContainerStatus.mounts:type_name -> runtime.v1.Mount
+	107, // 152: runtime.v1.ContainerStatus.resources:type_name -> runtime.v1.ContainerResources
+	108, // 153: runtime.v1.ContainerStatus.user:type_name -> runtime.v1.ContainerUser
+	7,   // 154: runtime.v1.ContainerStatus.stop_signal:type_name -> runtime.v1.Signal
+	105, // 155: runtime.v1.ContainerStatusResponse.status:type_name -> runtime.v1.ContainerStatus
+	223, // 156: runtime.v1.ContainerStatusResponse.info:type_name -> runtime.v1.ContainerStatusResponse.InfoEntry
+	70,  // 157: runtime.v1.ContainerResources.linux:type_name -> runtime.v1.LinuxContainerResources
+	83,  // 158: runtime.v1.ContainerResources.windows:type_name -> runtime.v1.WindowsContainerResources
+	77,  // 159: runtime.v1.ContainerUser.linux:type_name -> runtime.v1.LinuxContainerUser
+	70,  // 160: runtime.v1.UpdateContainerResourcesRequest.linux:type_name -> runtime.v1.LinuxContainerResources
+	83,  // 161: runtime.v1.UpdateContainerResourcesRequest.windows:type_name -> runtime.v1.WindowsContainerResources
+	224, // 162: runtime.v1.UpdateContainerResourcesRequest.annotations:type_name -> runtime.v1.UpdateContainerResourcesRequest.AnnotationsEntry
+	68,  // 163: runtime.v1.ImageFilter.image:type_name -> runtime.v1.ImageSpec
+	119, // 164: runtime.v1.ListImagesRequest.filter:type_name -> runtime.v1.ImageFilter
+	24,  // 165: runtime.v1.Image.uid:type_name -> runtime.v1.Int64Value
+	68,  // 166: runtime.v1.Image.spec:type_name -> runtime.v1.ImageSpec
+	121, // 167: runtime.v1.ListImagesResponse.images:type_name -> runtime.v1.Image
+	119, // 168: runtime.v1.StreamImagesRequest.filter:type_name -> runtime.v1.ImageFilter
+	121, // 169: runtime.v1.StreamImagesResponse.images:type_name -> runtime.v1.Image
+	68,  // 170: runtime.v1.ImageStatusRequest.image:type_name -> runtime.v1.ImageSpec
+	121, // 171: runtime.v1.ImageStatusResponse.image:type_name -> runtime.v1.Image
+	225, // 172: runtime.v1.ImageStatusResponse.info:type_name -> runtime.v1.ImageStatusResponse.InfoEntry
+	68,  // 173: runtime.v1.PullImageRequest.image:type_name -> runtime.v1.ImageSpec
+	127, // 174: runtime.v1.PullImageRequest.auth:type_name -> runtime.v1.AuthConfig
+	30,  // 175: runtime.v1.PullImageRequest.sandbox_config:type_name -> runtime.v1.PodSandboxConfig
+	68,  // 176: runtime.v1.PullSecurityProfileRequest.image:type_name -> runtime.v1.ImageSpec
+	127, // 177: runtime.v1.PullSecurityProfileRequest.auth:type_name -> runtime.v1.AuthConfig
+	30,  // 178: runtime.v1.PullSecurityProfileRequest.sandbox_config:type_name -> runtime.v1.PodSandboxConfig
+	9,   // 179: runtime.v1.PullSecurityProfileRequest.profile_kind:type_name -> runtime.v1.SecurityProfileKind
+	133, // 180: runtime.v1.ListSecurityProfilesResponse.profiles:type_name -> runtime.v1.SecurityProfileInfo
+	68,  // 181: runtime.v1.RemoveImageRequest.image:type_name -> runtime.v1.ImageSpec
+	139, // 182: runtime.v1.RuntimeConfig.network_config:type_name -> runtime.v1.NetworkConfig
+	140, // 183: runtime.v1.UpdateRuntimeConfigRequest.runtime_config:type_name -> runtime.v1.RuntimeConfig
+	143, // 184: runtime.v1.RuntimeStatus.conditions:type_name -> runtime.v1.RuntimeCondition
+	146, // 185: runtime.v1.RuntimeHandler.features:type_name -> runtime.v1.RuntimeHandlerFeatures
+	144, // 186: runtime.v1.StatusResponse.status:type_name -> runtime.v1.RuntimeStatus
+	226, // 187: runtime.v1.StatusResponse.info:type_name -> runtime.v1.StatusResponse.InfoEntry
+	147, // 188: runtime.v1.StatusResponse.runtime_handlers:type_name -> runtime.v1.RuntimeHandler
+	148, // 189: runtime.v1.StatusResponse.features:type_name -> runtime.v1.RuntimeFeatures
+	153, // 190: runtime.v1.FilesystemUsage.fs_id:type_name -> runtime.v1.FilesystemIdentifier
+	151, // 191: runtime.v1.FilesystemUsage.used_bytes:type_name -> runtime.v1.UInt64Value
+	151, // 192: runtime.v1.FilesystemUsage.inodes_used:type_name -> runtime.v1.UInt64Value
+	153, // 193: runtime.v1.WindowsFilesystemUsage.fs_id:type_name -> runtime.v1.FilesystemIdentifier
+	151, // 194: runtime.v1.WindowsFilesystemUsage.used_bytes:type_name -> runtime.v1.UInt64Value
+	154, // 195: runtime.v1.ImageFsInfoResponse.image_filesystems:type_name -> runtime.v1.FilesystemUsage
+	154, // 196: runtime.v1.ImageFsInfoResponse.container_filesystems:type_name -> runtime.v1.FilesystemUsage
+	165, // 197: runtime.v1.ContainerStatsResponse.stats:type_name -> runtime.v1.ContainerStats
+	160, // 198: runtime.v1.ListContainerStatsRequest.filter:type_name -> runtime.v1.ContainerStatsFilter
+	227, // 199: runtime.v1.ContainerStatsFilter.label_selector:type_name -> runtime.v1.ContainerStatsFilter.LabelSelectorEntry
+	165, // 200: runtime.v1.ListContainerStatsResponse.stats:type_name -> runtime.v1.ContainerStats
+	160, // 201: runtime.v1.StreamContainerStatsRequest.filter:type_name -> runtime.v1.ContainerStatsFilter
+	165, // 202: runtime.v1.StreamContainerStatsResponse.container_stats:type_name -> runtime.v1.ContainerStats
+	85,  // 203: runtime.v1.ContainerAttributes.metadata:type_name -> runtime.v1.ContainerMetadata
+	228, // 204: runtime.v1.ContainerAttributes.labels:type_name -> runtime.v1.ContainerAttributes.LabelsEntry
+	229, // 205: runtime.v1.ContainerAttributes.annotations:type_name -> runtime.v1.ContainerAttributes.AnnotationsEntry
+	164, // 206: runtime.v1.ContainerStats.attributes:type_name -> runtime.v1.ContainerAttributes
+	169, // 207: runtime.v1.ContainerStats.cpu:type_name -> runtime.v1.CpuUsage
+	171, // 208: runtime.v1.ContainerStats.memory:type_name -> runtime.v1.MemoryUsage
+	154, // 209: runtime.v1.ContainerStats.writable_layer:type_name -> runtime.v1.FilesystemUsage
+	173, // 210: runtime.v1.ContainerStats.swap:type_name -> runtime.v1.SwapUsage
+	172, // 211: runtime.v1.ContainerStats.io:type_name -> runtime.v1.IoUsage
+	164, // 212: runtime.v1.WindowsContainerStats.attributes:type_name -> runtime.v1.ContainerAttributes
+	170, // 213: runtime.v1.WindowsContainerStats.cpu:type_name -> runtime.v1.WindowsCpuUsage
+	174, // 214: runtime.v1.WindowsContainerStats.memory:type_name -> runtime.v1.WindowsMemoryUsage
+	155, // 215: runtime.v1.WindowsContainerStats.writable_layer:type_name -> runtime.v1.WindowsFilesystemUsage
+	168, // 216: runtime.v1.PsiStats.Full:type_name -> runtime.v1.PsiData
+	168, // 217: runtime.v1.PsiStats.Some:type_name -> runtime.v1.PsiData
+	151, // 218: runtime.v1.CpuUsage.usage_core_nano_seconds:type_name -> runtime.v1.UInt64Value
+	151, // 219: runtime.v1.CpuUsage.usage_nano_cores:type_name -> runtime.v1.UInt64Value
+	167, // 220: runtime.v1.CpuUsage.psi:type_name -> runtime.v1.PsiStats
+	151, // 221: runtime.v1.WindowsCpuUsage.usage_core_nano_seconds:type_name -> runtime.v1.UInt64Value
+	151, // 222: runtime.v1.WindowsCpuUsage.usage_nano_cores:type_name -> runtime.v1.UInt64Value
+	151, // 223: runtime.v1.MemoryUsage.working_set_bytes:type_name -> runtime.v1.UInt64Value
+	151, // 224: runtime.v1.MemoryUsage.available_bytes:type_name -> runtime.v1.UInt64Value
+	151, // 225: runtime.v1.MemoryUsage.usage_bytes:type_name -> runtime.v1.UInt64Value
+	151, // 226: runtime.v1.MemoryUsage.rss_bytes:type_name -> runtime.v1.UInt64Value
+	151, // 227: runtime.v1.MemoryUsage.page_faults:type_name -> runtime.v1.UInt64Value
+	151, // 228: runtime.v1.MemoryUsage.major_page_faults:type_name -> runtime.v1.UInt64Value
+	167, // 229: runtime.v1.MemoryUsage.psi:type_name -> runtime.v1.PsiStats
+	167, // 230: runtime.v1.IoUsage.psi:type_name -> runtime.v1.PsiStats
+	151, // 231: runtime.v1.SwapUsage.swap_available_bytes:type_name -> runtime.v1.UInt64Value
+	151, // 232: runtime.v1.SwapUsage.swap_usage_bytes:type_name -> runtime.v1.UInt64Value
+	151, // 233: runtime.v1.WindowsMemoryUsage.working_set_bytes:type_name -> runtime.v1.UInt64Value
+	151, // 234: runtime.v1.WindowsMemoryUsage.available_bytes:type_name -> runtime.v1.UInt64Value
+	151, // 235: runtime.v1.WindowsMemoryUsage.page_faults:type_name -> runtime.v1.UInt64Value
+	151, // 236: runtime.v1.WindowsMemoryUsage.commit_memory_bytes:type_name -> runtime.v1.UInt64Value
+	230, // 237: runtime.v1.CheckpointPodRequest.options:type_name -> runtime.v1.CheckpointPodRequest.OptionsEntry
+	30,  // 238: runtime.v1.RestorePodRequest.config:type_name -> runtime.v1.PodSandboxConfig
+	231, // 239: runtime.v1.RestorePodRequest.options:type_name -> runtime.v1.RestorePodRequest.OptionsEntry
+	88,  // 240: runtime.v1.RestorePodRequest.container_configs:type_name -> runtime.v1.ContainerConfig
+	182, // 241: runtime.v1.RestorePodResponse.restored_containers:type_name -> runtime.v1.RestoredContainer
+	10,  // 242: runtime.v1.ContainerEventResponse.container_event_type:type_name -> runtime.v1.ContainerEventType
+	42,  // 243: runtime.v1.ContainerEventResponse.pod_sandbox_status:type_name -> runtime.v1.PodSandboxStatus
+	105, // 244: runtime.v1.ContainerEventResponse.containers_statuses:type_name -> runtime.v1.ContainerStatus
+	188, // 245: runtime.v1.ListMetricDescriptorsResponse.descriptors:type_name -> runtime.v1.MetricDescriptor
+	193, // 246: runtime.v1.ListPodSandboxMetricsResponse.pod_metrics:type_name -> runtime.v1.PodSandboxMetrics
+	193, // 247: runtime.v1.StreamPodSandboxMetricsResponse.pod_sandbox_metrics:type_name -> runtime.v1.PodSandboxMetrics
+	195, // 248: runtime.v1.PodSandboxMetrics.metrics:type_name -> runtime.v1.Metric
+	194, // 249: runtime.v1.PodSandboxMetrics.container_metrics:type_name -> runtime.v1.ContainerMetrics
+	195, // 250: runtime.v1.ContainerMetrics.metrics:type_name -> runtime.v1.Metric
+	11,  // 251: runtime.v1.Metric.metric_type:type_name -> runtime.v1.MetricType
+	151, // 252: runtime.v1.Metric.value:type_name -> runtime.v1.UInt64Value
+	152, // 253: runtime.v1.Metric.double_value:type_name -> runtime.v1.DoubleValue
+	198, // 254: runtime.v1.RuntimeConfigResponse.linux:type_name -> runtime.v1.LinuxRuntimeConfiguration
+	12,  // 255: runtime.v1.LinuxRuntimeConfiguration.cgroup_driver:type_name -> runtime.v1.CgroupDriver
+	70,  // 256: runtime.v1.UpdatePodSandboxResourcesRequest.overhead:type_name -> runtime.v1.LinuxContainerResources
+	70,  // 257: runtime.v1.UpdatePodSandboxResourcesRequest.resources:type_name -> runtime.v1.LinuxContainerResources
+	15,  // 258: runtime.v1.RuntimeService.Version:input_type -> runtime.v1.VersionRequest
+	31,  // 259: runtime.v1.RuntimeService.RunPodSandbox:input_type -> runtime.v1.RunPodSandboxRequest
+	33,  // 260: runtime.v1.RuntimeService.StopPodSandbox:input_type -> runtime.v1.StopPodSandboxRequest
+	35,  // 261: runtime.v1.RuntimeService.RemovePodSandbox:input_type -> runtime.v1.RemovePodSandboxRequest
+	37,  // 262: runtime.v1.RuntimeService.PodSandboxStatus:input_type -> runtime.v1.PodSandboxStatusRequest
+	46,  // 263: runtime.v1.RuntimeService.ListPodSandbox:input_type -> runtime.v1.ListPodSandboxRequest
+	49,  // 264: runtime.v1.RuntimeService.StreamPodSandboxes:input_type -> runtime.v1.StreamPodSandboxesRequest
+	89,  // 265: runtime.v1.RuntimeService.CreateContainer:input_type -> runtime.v1.CreateContainerRequest
+	91,  // 266: runtime.v1.RuntimeService.StartContainer:input_type -> runtime.v1.StartContainerRequest
+	93,  // 267: runtime.v1.RuntimeService.StopContainer:input_type -> runtime.v1.StopContainerRequest
+	95,  // 268: runtime.v1.RuntimeService.RemoveContainer:input_type -> runtime.v1.RemoveContainerRequest
+	99,  // 269: runtime.v1.RuntimeService.ListContainers:input_type -> runtime.v1.ListContainersRequest
+	102, // 270: runtime.v1.RuntimeService.StreamContainers:input_type -> runtime.v1.StreamContainersRequest
+	104, // 271: runtime.v1.RuntimeService.ContainerStatus:input_type -> runtime.v1.ContainerStatusRequest
+	109, // 272: runtime.v1.RuntimeService.UpdateContainerResources:input_type -> runtime.v1.UpdateContainerResourcesRequest
+	175, // 273: runtime.v1.RuntimeService.ReopenContainerLog:input_type -> runtime.v1.ReopenContainerLogRequest
+	111, // 274: runtime.v1.RuntimeService.ExecSync:input_type -> runtime.v1.ExecSyncRequest
+	113, // 275: runtime.v1.RuntimeService.Exec:input_type -> runtime.v1.ExecRequest
+	115, // 276: runtime.v1.RuntimeService.Attach:input_type -> runtime.v1.AttachRequest
+	117, // 277: runtime.v1.RuntimeService.PortForward:input_type -> runtime.v1.PortForwardRequest
+	157, // 278: runtime.v1.RuntimeService.ContainerStats:input_type -> runtime.v1.ContainerStatsRequest
+	159, // 279: runtime.v1.RuntimeService.ListContainerStats:input_type -> runtime.v1.ListContainerStatsRequest
+	162, // 280: runtime.v1.RuntimeService.StreamContainerStats:input_type -> runtime.v1.StreamContainerStatsRequest
+	51,  // 281: runtime.v1.RuntimeService.PodSandboxStats:input_type -> runtime.v1.PodSandboxStatsRequest
+	54,  // 282: runtime.v1.RuntimeService.ListPodSandboxStats:input_type -> runtime.v1.ListPodSandboxStatsRequest
+	56,  // 283: runtime.v1.RuntimeService.StreamPodSandboxStats:input_type -> runtime.v1.StreamPodSandboxStatsRequest
+	141, // 284: runtime.v1.RuntimeService.UpdateRuntimeConfig:input_type -> runtime.v1.UpdateRuntimeConfigRequest
+	145, // 285: runtime.v1.RuntimeService.Status:input_type -> runtime.v1.StatusRequest
+	177, // 286: runtime.v1.RuntimeService.CheckpointContainer:input_type -> runtime.v1.CheckpointContainerRequest
+	179, // 287: runtime.v1.RuntimeService.CheckpointPod:input_type -> runtime.v1.CheckpointPodRequest
+	181, // 288: runtime.v1.RuntimeService.RestorePod:input_type -> runtime.v1.RestorePodRequest
+	184, // 289: runtime.v1.RuntimeService.GetContainerEvents:input_type -> runtime.v1.GetEventsRequest
+	186, // 290: runtime.v1.RuntimeService.ListMetricDescriptors:input_type -> runtime.v1.ListMetricDescriptorsRequest
+	189, // 291: runtime.v1.RuntimeService.ListPodSandboxMetrics:input_type -> runtime.v1.ListPodSandboxMetricsRequest
+	191, // 292: runtime.v1.RuntimeService.StreamPodSandboxMetrics:input_type -> runtime.v1.StreamPodSandboxMetricsRequest
+	196, // 293: runtime.v1.RuntimeService.RuntimeConfig:input_type -> runtime.v1.RuntimeConfigRequest
+	199, // 294: runtime.v1.RuntimeService.UpdatePodSandboxResources:input_type -> runtime.v1.UpdatePodSandboxResourcesRequest
+	120, // 295: runtime.v1.ImageService.ListImages:input_type -> runtime.v1.ListImagesRequest
+	123, // 296: runtime.v1.ImageService.StreamImages:input_type -> runtime.v1.StreamImagesRequest
+	125, // 297: runtime.v1.ImageService.ImageStatus:input_type -> runtime.v1.ImageStatusRequest
+	128, // 298: runtime.v1.ImageService.PullImage:input_type -> runtime.v1.PullImageRequest
+	130, // 299: runtime.v1.ImageService.PullSecurityProfile:input_type -> runtime.v1.PullSecurityProfileRequest
+	132, // 300: runtime.v1.ImageService.ListSecurityProfiles:input_type -> runtime.v1.ListSecurityProfilesRequest
+	135, // 301: runtime.v1.ImageService.RemoveSecurityProfile:input_type -> runtime.v1.RemoveSecurityProfileRequest
+	137, // 302: runtime.v1.ImageService.RemoveImage:input_type -> runtime.v1.RemoveImageRequest
+	150, // 303: runtime.v1.ImageService.ImageFsInfo:input_type -> runtime.v1.ImageFsInfoRequest
+	16,  // 304: runtime.v1.RuntimeService.Version:output_type -> runtime.v1.VersionResponse
+	32,  // 305: runtime.v1.RuntimeService.RunPodSandbox:output_type -> runtime.v1.RunPodSandboxResponse
+	34,  // 306: runtime.v1.RuntimeService.StopPodSandbox:output_type -> runtime.v1.StopPodSandboxResponse
+	36,  // 307: runtime.v1.RuntimeService.RemovePodSandbox:output_type -> runtime.v1.RemovePodSandboxResponse
+	43,  // 308: runtime.v1.RuntimeService.PodSandboxStatus:output_type -> runtime.v1.PodSandboxStatusResponse
+	48,  // 309: runtime.v1.RuntimeService.ListPodSandbox:output_type -> runtime.v1.ListPodSandboxResponse
+	50,  // 310: runtime.v1.RuntimeService.StreamPodSandboxes:output_type -> runtime.v1.StreamPodSandboxesResponse
+	90,  // 311: runtime.v1.RuntimeService.CreateContainer:output_type -> runtime.v1.CreateContainerResponse
+	92,  // 312: runtime.v1.RuntimeService.StartContainer:output_type -> runtime.v1.StartContainerResponse
+	94,  // 313: runtime.v1.RuntimeService.StopContainer:output_type -> runtime.v1.StopContainerResponse
+	96,  // 314: runtime.v1.RuntimeService.RemoveContainer:output_type -> runtime.v1.RemoveContainerResponse
+	101, // 315: runtime.v1.RuntimeService.ListContainers:output_type -> runtime.v1.ListContainersResponse
+	103, // 316: runtime.v1.RuntimeService.StreamContainers:output_type -> runtime.v1.StreamContainersResponse
+	106, // 317: runtime.v1.RuntimeService.ContainerStatus:output_type -> runtime.v1.ContainerStatusResponse
+	110, // 318: runtime.v1.RuntimeService.UpdateContainerResources:output_type -> runtime.v1.UpdateContainerResourcesResponse
+	176, // 319: runtime.v1.RuntimeService.ReopenContainerLog:output_type -> runtime.v1.ReopenContainerLogResponse
+	112, // 320: runtime.v1.RuntimeService.ExecSync:output_type -> runtime.v1.ExecSyncResponse
+	114, // 321: runtime.v1.RuntimeService.Exec:output_type -> runtime.v1.ExecResponse
+	116, // 322: runtime.v1.RuntimeService.Attach:output_type -> runtime.v1.AttachResponse
+	118, // 323: runtime.v1.RuntimeService.PortForward:output_type -> runtime.v1.PortForwardResponse
+	158, // 324: runtime.v1.RuntimeService.ContainerStats:output_type -> runtime.v1.ContainerStatsResponse
+	161, // 325: runtime.v1.RuntimeService.ListContainerStats:output_type -> runtime.v1.ListContainerStatsResponse
+	163, // 326: runtime.v1.RuntimeService.StreamContainerStats:output_type -> runtime.v1.StreamContainerStatsResponse
+	52,  // 327: runtime.v1.RuntimeService.PodSandboxStats:output_type -> runtime.v1.PodSandboxStatsResponse
+	55,  // 328: runtime.v1.RuntimeService.ListPodSandboxStats:output_type -> runtime.v1.ListPodSandboxStatsResponse
+	57,  // 329: runtime.v1.RuntimeService.StreamPodSandboxStats:output_type -> runtime.v1.StreamPodSandboxStatsResponse
+	142, // 330: runtime.v1.RuntimeService.UpdateRuntimeConfig:output_type -> runtime.v1.UpdateRuntimeConfigResponse
+	149, // 331: runtime.v1.RuntimeService.Status:output_type -> runtime.v1.StatusResponse
+	178, // 332: runtime.v1.RuntimeService.CheckpointContainer:output_type -> runtime.v1.CheckpointContainerResponse
+	180, // 333: runtime.v1.RuntimeService.CheckpointPod:output_type -> runtime.v1.CheckpointPodResponse
+	183, // 334: runtime.v1.RuntimeService.RestorePod:output_type -> runtime.v1.RestorePodResponse
+	185, // 335: runtime.v1.RuntimeService.GetContainerEvents:output_type -> runtime.v1.ContainerEventResponse
+	187, // 336: runtime.v1.RuntimeService.ListMetricDescriptors:output_type -> runtime.v1.ListMetricDescriptorsResponse
+	190, // 337: runtime.v1.RuntimeService.ListPodSandboxMetrics:output_type -> runtime.v1.ListPodSandboxMetricsResponse
+	192, // 338: runtime.v1.RuntimeService.StreamPodSandboxMetrics:output_type -> runtime.v1.StreamPodSandboxMetricsResponse
+	197, // 339: runtime.v1.RuntimeService.RuntimeConfig:output_type -> runtime.v1.RuntimeConfigResponse
+	200, // 340: runtime.v1.RuntimeService.UpdatePodSandboxResources:output_type -> runtime.v1.UpdatePodSandboxResourcesResponse
+	122, // 341: runtime.v1.ImageService.ListImages:output_type -> runtime.v1.ListImagesResponse
+	124, // 342: runtime.v1.ImageService.StreamImages:output_type -> runtime.v1.StreamImagesResponse
+	126, // 343: runtime.v1.ImageService.ImageStatus:output_type -> runtime.v1.ImageStatusResponse
+	129, // 344: runtime.v1.ImageService.PullImage:output_type -> runtime.v1.PullImageResponse
+	131, // 345: runtime.v1.ImageService.PullSecurityProfile:output_type -> runtime.v1.PullSecurityProfileResponse
+	134, // 346: runtime.v1.ImageService.ListSecurityProfiles:output_type -> runtime.v1.ListSecurityProfilesResponse
+	136, // 347: runtime.v1.ImageService.RemoveSecurityProfile:output_type -> runtime.v1.RemoveSecurityProfileResponse
+	138, // 348: runtime.v1.ImageService.RemoveImage:output_type -> runtime.v1.RemoveImageResponse
+	156, // 349: runtime.v1.ImageService.ImageFsInfo:output_type -> runtime.v1.ImageFsInfoResponse
+	304, // [304:350] is the sub-list for method output_type
+	258, // [258:304] is the sub-list for method input_type
+	258, // [258:258] is the sub-list for extension type_name
+	258, // [258:258] is the sub-list for extension extendee
+	0,   // [0:258] is the sub-list for field type_name
 }
 
 func init() { file_staging_src_k8s_io_cri_api_pkg_apis_runtime_v1_api_proto_init() }
@@ -14546,7 +14561,7 @@ func file_staging_src_k8s_io_cri_api_pkg_apis_runtime_v1_api_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_staging_src_k8s_io_cri_api_pkg_apis_runtime_v1_api_proto_rawDesc), len(file_staging_src_k8s_io_cri_api_pkg_apis_runtime_v1_api_proto_rawDesc)),
 			NumEnums:      15,
-			NumMessages:   216,
+			NumMessages:   217,
 			NumExtensions: 0,
 			NumServices:   2,
 		},
