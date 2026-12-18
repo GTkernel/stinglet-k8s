@@ -161,7 +161,15 @@ func (m *kubeGenericRuntimeManager) generateLinuxContainerResources(ctx context.
 		extraNodeAllocatableLimits = resourcehelper.GetExtraNodeAllocatableResourcesLimits(pod, container.Name)
 		extraNodeAllocatableRequests = resourcehelper.GetExtraNodeAllocatableResourcesRequests(pod, container.Name)
 	}
+	// TODO: add support for far memory together with memory QoS feature (probably requires updating
+	// the if block at the bottom of this function).
+	farMemoryLimit, err := getFarMemoryLimit(pod, container)
+	if err != nil {
+		// When it returns an error, getFarMemoryLimit also returns a 0 limit.
+		logger.Error(err, "failed to get far memory limit, continuing execution assuming it was 0")
+	}
 	memoryLimit := getMemoryLimit(pod, container, extraNodeAllocatableLimits)
+	memoryLimit.Add(*farMemoryLimit)
 	cpuLimit := getCPULimit(pod, container, extraNodeAllocatableLimits)
 
 	// If request is not specified, default it to CPU limit without DRA allocations to prevent

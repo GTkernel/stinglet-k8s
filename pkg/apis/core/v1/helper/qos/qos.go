@@ -20,8 +20,10 @@ import (
 	"fmt"
 
 	v1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 	"k8s.io/apimachinery/pkg/util/sets"
 	utilfeature "k8s.io/apiserver/pkg/util/feature"
+	"k8s.io/klog/v2"
 	"k8s.io/kubernetes/pkg/features"
 )
 
@@ -64,7 +66,7 @@ func ComputePodQOS(pod *v1.Pod) v1.PodQOSClass {
 
 	var podQOS v1.PodQOSClass
 	for container := range containerIter {
-		containerQOS := requirementsQOS(&container.Resources)
+		containerQOS := requirementsQOS(withFarMemory(pod, container))
 		if containerQOS == v1.PodQOSBurstable {
 			return containerQOS // If any container is Burstable, we know the pod isn't BestEffort or Guaranteed
 		} else if podQOS == "" {
@@ -151,6 +153,31 @@ func hasQoSComputeResources(resources *v1.ResourceRequirements) bool {
 		}
 	}
 	return false
+}
+
+// withFarMemory returns the container's requirements with its far memory, if any, added to both the
+// memory request and the memory limit. Far memory has a single field that represents both, which for
+// now are constrained to be equal.
+func withFarMemory(pod *v1.Pod, container *v1.Container) *v1.ResourceRequirements {
+	farMem, err := getFarMemoryLimit(pod, container)
+	if err != nil {
+		// When it returns an error, getFarMemoryLimit also returns a 0 limit.
+		klog.ErrorS(err, "failed to get far memory limit, continuing execution assuming it was 0")
+	}
+	if farMem.Sign() <= 0 {
+		return &container.Resources
+	}
+
+	res := container.Resources.DeepCopy()
+	for _, list := range []*v1.ResourceList{&res.Requests, &res.Limits} {
+		if *list == nil {
+			*list = v1.ResourceList{}
+		}
+		qty := (*list)[v1.ResourceMemory]
+		qty.Add(*farMem)
+		(*list)[v1.ResourceMemory] = qty
+	}
+	return res
 }
 
 // TODO: dedup this function with the similar one in memory manager pkg.

@@ -316,14 +316,23 @@ func NewContainerManager(ctx context.Context, mountUtil mount.Interface, cadviso
 		qosContainerManager:        qosContainerManager,
 	}
 
-	cm.topologyManager, err = topologymanager.NewManager(
-		logger,
-		machineInfo.Topology,
-		nodeConfig.TopologyManagerPolicy,
-		nodeConfig.TopologyManagerScope,
-		nodeConfig.TopologyManagerPolicyOptions,
-	)
-
+	if nodeConfig.TopologyManagerPolicy == "unifiedFarMem" {
+		cm.topologyManager, err = farmemtopologymanager.New(
+			machineInfo,
+			nodeConfig.NodeAllocatableConfig.ReservedSystemCPUs,
+			nodeConfig.MemoryManagerReservedMemory,
+			cm.GetNodeAllocatableReservation(),
+			nodeConfig.CPUManagerReconcilePeriod,
+		)
+	} else {
+		cm.topologyManager, err = topologymanager.NewManager(
+			logger,
+			machineInfo.Topology,
+			nodeConfig.TopologyManagerPolicy,
+			nodeConfig.TopologyManagerScope,
+			nodeConfig.TopologyManagerPolicyOptions,
+		)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -344,38 +353,44 @@ func NewContainerManager(ctx context.Context, mountUtil mount.Interface, cadviso
 	metrics.RegisterCollectors(cm.draManager.NewMetricsCollector())
 	cm.kubeClient = kubeClient
 
-	// Initialize CPU manager
-	cm.cpuManager, err = cpumanager.NewManager(
-		logger,
-		nodeConfig.CPUManagerPolicy,
-		nodeConfig.CPUManagerPolicyOptions,
-		nodeConfig.CPUManagerReconcilePeriod,
-		machineInfo,
-		nodeConfig.NodeAllocatableConfig.ReservedSystemCPUs,
-		cm.GetNodeAllocatableReservation(),
-		nodeConfig.KubeletRootDir,
-		cm.topologyManager,
-	)
-	if err != nil {
-		logger.Error(err, "Failed to initialize cpu manager")
-		return nil, err
-	}
-	cm.topologyManager.AddHintProvider(logger, cm.cpuManager)
+	if nodeConfig.TopologyManagerPolicy == "unifiedFarMem" {
+		fmm := cm.topologyManager.(*farmemtopologymanager.Manager)
+		cm.cpuManager = cpumanager.NewFarMemBasedCPUManager(fmm)
+		cm.memoryManager = memorymanager.NewFarMemBasedMemoryManager(fmm)
+	} else {
+		// Initialize CPU manager
+		cm.cpuManager, err = cpumanager.NewManager(
+			logger,
+			nodeConfig.CPUManagerPolicy,
+			nodeConfig.CPUManagerPolicyOptions,
+			nodeConfig.CPUManagerReconcilePeriod,
+			machineInfo,
+			nodeConfig.NodeAllocatableConfig.ReservedSystemCPUs,
+			cm.GetNodeAllocatableReservation(),
+			nodeConfig.KubeletRootDir,
+			cm.topologyManager,
+		)
+		if err != nil {
+			logger.Error(err, "Failed to initialize cpu manager")
+			return nil, err
+		}
+		cm.topologyManager.AddHintProvider(logger, cm.cpuManager)
 
-	cm.memoryManager, err = memorymanager.NewManager(
-		logger,
-		nodeConfig.MemoryManagerPolicy,
-		machineInfo,
-		cm.GetNodeAllocatableReservation(),
-		nodeConfig.MemoryManagerReservedMemory,
-		nodeConfig.KubeletRootDir,
-		cm.topologyManager,
-	)
-	if err != nil {
-		logger.Error(err, "Failed to initialize memory manager")
-		return nil, err
+		cm.memoryManager, err = memorymanager.NewManager(
+			logger,
+			nodeConfig.MemoryManagerPolicy,
+			machineInfo,
+			cm.GetNodeAllocatableReservation(),
+			nodeConfig.MemoryManagerReservedMemory,
+			nodeConfig.KubeletRootDir,
+			cm.topologyManager,
+		)
+		if err != nil {
+			logger.Error(err, "Failed to initialize memory manager")
+			return nil, err
+		}
+		cm.topologyManager.AddHintProvider(logger, cm.memoryManager)
 	}
-	cm.topologyManager.AddHintProvider(logger, cm.memoryManager)
 
 	// Create a single channel for all resource updates. This channel is consumed
 	// by the Kubelet's main sync loop.
@@ -668,16 +683,20 @@ func (cm *containerManagerImpl) Start(ctx context.Context, node *v1.Node,
 		return fmt.Errorf("start dra manager error: %w", err)
 	}
 
-	// Initialize CPU manager
-	err := cm.cpuManager.Start(ctx, cpumanager.ActivePodsFunc(activePods), sourcesReady, podStatusProvider, runtimeService, containerMap.Clone())
-	if err != nil {
-		return fmt.Errorf("start cpu manager error: %w", err)
-	}
+	if fmm, ok := cm.topologyManager.(*farmemtopologymanager.Manager); ok {
+		fmm.Start(ctx, farmemtopologymanager.ActivePodsFunc(activePods), podStatusProvider, runtimeService)
+	} else {
+		// Initialize CPU manager
+		err := cm.cpuManager.Start(ctx, cpumanager.ActivePodsFunc(activePods), sourcesReady, podStatusProvider, runtimeService, containerMap.Clone())
+		if err != nil {
+			return fmt.Errorf("start cpu manager error: %w", err)
+		}
 
-	// Initialize memory manager
-	err = cm.memoryManager.Start(ctx, memorymanager.ActivePodsFunc(activePods), sourcesReady, podStatusProvider, runtimeService, containerMap.Clone())
-	if err != nil {
-		return fmt.Errorf("start memory manager error: %w", err)
+		// Initialize memory manager
+		err = cm.memoryManager.Start(ctx, memorymanager.ActivePodsFunc(activePods), sourcesReady, podStatusProvider, runtimeService, containerMap.Clone())
+		if err != nil {
+			return fmt.Errorf("start memory manager error: %w", err)
+		}
 	}
 
 	// cache the node Info including resource capacity and

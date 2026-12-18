@@ -26,9 +26,42 @@ import (
 	"k8s.io/apimachinery/pkg/util/sets"
 	runtimeapi "k8s.io/cri-api/pkg/apis/runtime/v1"
 	"k8s.io/klog/v2"
+	"k8s.io/kubernetes/pkg/kubelet/cm/farmemtopologymanager"
 )
 
 func (i *internalContainerLifecycleImpl) PreCreateContainer(logger klog.Logger, pod *v1.Pod, container *v1.Container, containerConfig *runtimeapi.ContainerConfig) error {
+	if fmm, ok := i.topologyManager.(*farmemtopologymanager.Manager); ok {
+		preCreateContainerWUnifiedMgr(fmm, pod, container, containerConfig)
+	} else {
+		preCreateContainerWCPUandMemMgrs(i, logger, pod, container, containerConfig)
+	}
+	return nil
+}
+
+func preCreateContainerWUnifiedMgr(fmm *farmemtopologymanager.Manager, pod *v1.Pod, container *v1.Container, containerConfig *runtimeapi.ContainerConfig) {
+	a := fmm.GetAlloc(pod, container)
+	if a == nil {
+		return
+	}
+
+	if !a.CPUs.IsEmpty() {
+		containerConfig.Linux.Resources.CpusetCpus = a.CPUs.String()
+	}
+
+	if len(a.PerNUMANodeMemBytes) == 0 {
+		return
+	}
+
+	var cpusetMems []string
+	containerConfig.Linux.Resources.MaxPerMemInBytes = make(map[uint64]uint64, len(a.PerNUMANodeMemBytes))
+	for node, maxMemBytes := range a.PerNUMANodeMemBytes {
+		containerConfig.Linux.Resources.MaxPerMemInBytes[uint64(node)] = maxMemBytes
+		cpusetMems = append(cpusetMems, strconv.Itoa(node))
+	}
+	containerConfig.Linux.Resources.CpusetMems = strings.Join(cpusetMems, ",")
+}
+
+func preCreateContainerWCPUandMemMgrs(i *internalContainerLifecycleImpl, logger klog.Logger, pod *v1.Pod, container *v1.Container, containerConfig *runtimeapi.ContainerConfig) error {
 	if i.cpuManager != nil {
 		allocatedCPUs := i.cpuManager.GetCPUAffinity(string(pod.UID), container.Name)
 		if !allocatedCPUs.IsEmpty() {

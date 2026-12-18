@@ -3224,6 +3224,7 @@ func (kl *Kubelet) HandlePodAdditions(ctx context.Context, pods []*v1.Pod) {
 				// Instead, we record the metric here in HandlePodAdditions for new pods
 				// and capture resize events separately.
 				recordAdmissionRejection(reason)
+				klog.InfoS("syncadd time reject", "time", time.Since(start))
 				continue
 			}
 			recordPodLevelResourcesAdmission(pod)

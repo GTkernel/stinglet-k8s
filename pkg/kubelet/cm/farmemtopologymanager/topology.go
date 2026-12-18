@@ -12,7 +12,7 @@ import (
 	_ "k8s.io/kubernetes/pkg/kubelet/cm/topologymanager"
 	"k8s.io/utils/cpuset"
 
-	cadvisor "github.com/google/cadvisor/info/v1"
+	cadvisor "github.com/google/cadvisor/lib/model"
 )
 
 // Throughout this file, SNC stands for "sub-NUMA clustering". When we talk about SNC, we also mean

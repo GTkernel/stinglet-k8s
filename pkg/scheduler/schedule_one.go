@@ -526,6 +526,20 @@ func getDifferentUIDPreCheck(uid types.UID) queue.PreEnqueueCheck {
 	}
 }
 
+// SimSchedulePod runs the scheduling algorithm for pod without binding it. It exists for the
+// Stinglet simulator.
+func (sched *Scheduler) SimSchedulePod(ctx context.Context, pod *v1.Pod) (ScheduleResult, error) {
+	fwk, err := sched.frameworkForPod(pod)
+	if err != nil {
+		return ScheduleResult{}, fmt.Errorf("failed to get scheduling framework for pod %s: %v", pod.Name, err)
+	}
+	podInfo, err := framework.NewPodInfo(pod)
+	if err != nil {
+		return ScheduleResult{}, fmt.Errorf("failed to build pod info for pod %s: %w", pod.Name, err)
+	}
+	return sched.algorithm.SchedulePod(ctx, fwk, framework.NewCycleState(), &framework.QueuedPodInfo{PodInfo: podInfo})
+}
+
 func (sched *Scheduler) frameworkForPod(pod *v1.Pod) (framework.Framework, error) {
 	return sched.Profiles.FrameworkForPod(pod)
 }

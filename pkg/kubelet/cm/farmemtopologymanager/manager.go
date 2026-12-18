@@ -16,9 +16,12 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/apimachinery/pkg/util/wait"
+	utilfeature "k8s.io/apiserver/pkg/util/feature"
+	resourcehelper "k8s.io/component-helpers/resource"
 	runtimeapi "k8s.io/cri-api/pkg/apis/runtime/v1"
 	"k8s.io/klog/v2"
 	v1qos "k8s.io/kubernetes/pkg/apis/core/v1/helper/qos"
+	"k8s.io/kubernetes/pkg/features"
 	kubeletconfig "k8s.io/kubernetes/pkg/kubelet/apis/config"
 	"k8s.io/kubernetes/pkg/kubelet/cm/containermap"
 	"k8s.io/kubernetes/pkg/kubelet/cm/memorymanager/state"
@@ -29,7 +32,7 @@ import (
 	"k8s.io/kubernetes/pkg/kubelet/status"
 	"k8s.io/utils/cpuset"
 
-	cadvisor "github.com/google/cadvisor/info/v1"
+	cadvisor "github.com/google/cadvisor/lib/model"
 )
 
 type ActivePodsFunc func() []*v1.Pod
@@ -109,11 +112,21 @@ type Manager struct {
 var _ topologymanager.Manager = &Manager{}
 
 // AddHintProvider implements topologymanager.Manager.
-func (m *Manager) AddHintProvider(topologymanager.HintProvider) {
+func (m *Manager) AddHintProvider(klog.Logger, topologymanager.HintProvider) {
+}
+
+// Name implements topologymanager.Store.
+func (m *Manager) Name() string {
+	return "unifiedFarMem"
+}
+
+// CompleteAdmit implements lifecycle.PodAdmitTransactionalHandler. It is a NOP because Admit only
+// allocates when a pod is added, and those allocations take effect immediately.
+func (m *Manager) CompleteAdmit(context.Context, *lifecycle.PodAdmitAttributes, lifecycle.AdmitResult) {
 }
 
 // GetAffinity implements topologymanager.Manager.
-func (m *Manager) GetAffinity(podUID string, containerName string) topologymanager.TopologyHint {
+func (m *Manager) GetAffinity(_ klog.Logger, podUID string, containerName string) topologymanager.TopologyHint {
 	panic("unimplemented")
 }
 
@@ -187,24 +200,48 @@ func New(mi *cadvisor.MachineInfo,
 	}, nil
 }
 
-func (m *Manager) Start(activePods ActivePodsFunc,
+func (m *Manager) Start(ctx context.Context,
+	activePods ActivePodsFunc,
 	podStatusProvider status.PodStatusProvider,
 	containerRuntime runtimeService) {
 
 	m.activePods = activePods
 	m.podStatusProvider = podStatusProvider
 	m.containerRuntime = containerRuntime
-	go wait.Until(func() { m.reconcileDefaultCPUSet() }, m.reconcilePeriod, wait.NeverStop)
+	go wait.UntilWithContext(ctx, func(context.Context) { m.reconcileDefaultCPUSet() }, m.reconcilePeriod)
 }
 
-func (m *Manager) Admit(attrs *lifecycle.PodAdmitAttributes) lifecycle.PodAdmitResult {
+func (m *Manager) Admit(_ context.Context, attrs *lifecycle.PodAdmitAttributes) lifecycle.PodAdmitResult {
 	t0 := time.Now()
 	defer func() {
 		klog.InfoS("admit time", "time", time.Since(t0))
 	}()
 
+	// Resources are only allocated when a pod is added. Resizes of pods we allocate for are rejected
+	// before reaching this handler, because our CPU and memory managers report that they allocate
+	// exclusively. Any other update keeps the existing allocation.
+	if attrs.Operation != lifecycle.AddOperation || attrs.DryRun {
+		return lifecycle.PodAdmitResult{Admit: true}
+	}
+
 	p := attrs.Pod
 	if v1qos.GetPodQOS(p) != v1.PodQOSGuaranteed {
+		return lifecycle.PodAdmitResult{Admit: true}
+	}
+
+	// Like the upstream CPU and memory managers, don't pin pods that use pod-level resources. Far
+	// memory is requested per container, so it can't be combined with them.
+	if utilfeature.DefaultFeatureGate.Enabled(features.PodLevelResources) && resourcehelper.IsPodLevelResourcesSet(p) {
+		for _, c := range p.Spec.Containers {
+			if _, ok := p.Annotations[farMemAnnotationKey(c.Name)]; ok {
+				return lifecycle.PodAdmitResult{
+					Admit:         false,
+					Reason:        "FarMemoryWithPodLevelResources",
+					Message:       "far memory is not supported for pods with pod-level resources",
+					RejectionType: lifecycle.RejectionInfeasible,
+				}
+			}
+		}
 		return lifecycle.PodAdmitResult{Admit: true}
 	}
 
@@ -887,7 +924,7 @@ func getRequestedCPUs(pod *v1.Pod, container *v1.Container) int {
 	return int(cpuQuantity.Value())
 }
 
-func (m *Manager) AddContainer(p *v1.Pod, c *v1.Container, containerID string) {
+func (m *Manager) AddContainer(_ klog.Logger, p *v1.Pod, c *v1.Container, containerID string) {
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
 
@@ -900,10 +937,10 @@ func (m *Manager) SimRemoveContainer(podUID, contName string) error {
 		// If we're here the container has been already deleted.
 		return nil
 	}
-	return m.RemoveContainer(contID)
+	return m.RemoveContainer(klog.Background(), contID)
 }
 
-func (m *Manager) RemoveContainer(containerID string) error {
+func (m *Manager) RemoveContainer(_ klog.Logger, containerID string) error {
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
 

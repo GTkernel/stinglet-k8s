@@ -18,6 +18,7 @@ package resource
 
 import (
 	"iter"
+	"slices"
 	"strings"
 
 	v1 "k8s.io/api/core/v1"
@@ -62,6 +63,9 @@ type PodResourcesOptions struct {
 	SkipContainerLevelResources bool
 	// Use the ExtraNodeAllocatableResources from pod status to compute the effective pod resources.
 	UseExtraNodeAllocatableResources bool
+	// skipFarMemory leaves the containers' far memory out of the aggregate. It is for callers that
+	// sum amounts other than what the containers request.
+	skipFarMemory bool
 }
 
 var supportedPodLevelResources = sets.New(v1.ResourceCPU, v1.ResourceMemory, v1.ResourceHugePagesPrefix)
@@ -305,6 +309,9 @@ func aggregateContainerResourcesByFn(pod *v1.Pod, opts PodResourcesOptions, getR
 		if pair.container != nil && len(opts.NonMissingContainerRequests) > 0 {
 			containerResources = applyNonMissing(containerResources, opts.NonMissingContainerRequests)
 		}
+		if pair.container != nil && !opts.skipFarMemory {
+			containerResources = withFarMem(containerResources, pod, pair.container.Name)
+		}
 		addResourceList(result, containerResources)
 	}
 
@@ -396,13 +403,58 @@ func AggregateContainerRequests(pod *v1.Pod, opts PodResourcesOptions) v1.Resour
 	return reqs
 }
 
+// withFarMem returns a copy of res with the container's far memory, if any, added to the memory
+// quantity.
+//
+// note(matte21): far memory of init containers is ignored, because currently far memory is not
+// supported for init containers.
+func withFarMem(res v1.ResourceList, p *v1.Pod, containerName string) v1.ResourceList {
+	if _, ok := p.Annotations[farMemAnnotationKey(containerName)]; !ok {
+		return res
+	}
+	res = res.DeepCopy()
+	if res == nil {
+		res = v1.ResourceList{}
+	}
+	addFarMem(res, p, containerName)
+	return res
+}
+
+func addFarMem(res v1.ResourceList, p *v1.Pod, containerName string) {
+	farMemAnnotationKey := farMemAnnotationKey(containerName)
+
+	farMemAnnotationVal, ok := p.Annotations[farMemAnnotationKey]
+	if !ok {
+		return
+	}
+
+	farMemQty, err := resource.ParseQuantity(farMemAnnotationVal)
+	if err != nil {
+		klog.Errorf("failed to parse far memory annotation %s of container %s of pod %s: %s",
+			farMemAnnotationVal, containerName, p.Name, err)
+		return
+	}
+
+	memQty, hasMem := res[v1.ResourceMemory]
+	if !hasMem {
+		memQty = *resource.NewQuantity(0, resource.DecimalSI)
+	}
+	memQty.Add(farMemQty)
+	res[v1.ResourceMemory] = memQty
+}
+
+// TODO: dedup this function with the identical one in memory manager pkg.
+func farMemAnnotationKey(containerName string) string {
+	return containerName + "/far-mem"
+}
+
 // AggregateContainerRequestsFromSource computes a pod-level total the same way AggregateContainerRequests
 // computes the pod's requests: regular containers and sidecars add up, and each other init container
 // counts only at its peak, together with the sidecars started before it. Each container's amount comes
 // from source, keyed by container name, not the container's spec requests. Containers without an
 // entry in source return nil, which counts as zero.
 func AggregateContainerRequestsFromSource(pod *v1.Pod, source map[string]v1.ResourceList) v1.ResourceList {
-	return aggregateContainerResourcesByFn(pod, PodResourcesOptions{}, func(container *v1.Container, _ *v1.ContainerStatus, _ bool) v1.ResourceList {
+	return aggregateContainerResourcesByFn(pod, PodResourcesOptions{skipFarMemory: true}, func(container *v1.Container, _ *v1.ContainerStatus, _ bool) v1.ResourceList {
 		return source[container.Name]
 	})
 }
@@ -489,7 +541,8 @@ func PodLimits(pod *v1.Pod, opts PodResourcesOptions) v1.ResourceList {
 }
 
 // omitPartiallySetCPUMemLimits deletes the cpu and memory limits from limits unless every
-// init and regular container sets them to a non-zero value.
+// init and regular container sets them to a non-zero value. A regular container's far memory counts
+// towards its memory limit.
 func omitPartiallySetCPUMemLimits(pod *v1.Pod, limits v1.ResourceList) {
 	_, cpuPresent := limits[v1.ResourceCPU]
 	_, memoryPresent := limits[v1.ResourceMemory]
@@ -503,12 +556,20 @@ func omitPartiallySetCPUMemLimits(pod *v1.Pod, limits v1.ResourceList) {
 				cpuPresent = false
 				delete(limits, v1.ResourceCPU)
 			}
-			if limit, found := ctrLimits[v1.ResourceMemory]; memoryPresent && (!found || limit.IsZero()) {
+			memLimits := ctrLimits
+			if !isInitContainer(pod, containers[i].Name) {
+				memLimits = withFarMem(ctrLimits, pod, containers[i].Name)
+			}
+			if limit, found := memLimits[v1.ResourceMemory]; memoryPresent && (!found || limit.IsZero()) {
 				memoryPresent = false
 				delete(limits, v1.ResourceMemory)
 			}
 		}
 	}
+}
+
+func isInitContainer(pod *v1.Pod, name string) bool {
+	return slices.ContainsFunc(pod.Spec.InitContainers, func(c v1.Container) bool { return c.Name == name })
 }
 
 // omitPartiallySetEphemeralStorageLimit deletes the ephemeral-storage limit if no
