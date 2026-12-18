@@ -281,6 +281,31 @@ func (m *kubeGenericRuntimeManager) generateLinuxContainerResources(ctx context.
 	return lcr
 }
 
+// TODO: dedup this function with the similar one in memory manager pkg.
+// If getFarMemoryLimit returns an error, it also returns a 0 quantity, because the caller is a
+// function that can't return errors. So the caller logs the error, but then continues execution
+// normally => having a 0 quantity makes its code simpler.
+func getFarMemoryLimit(pod *v1.Pod, container *v1.Container) (*resource.Quantity, error) {
+	farMemAnnotationKey := farMemAnnotationKey(container.Name)
+
+	farMemAnnotationVal, ok := pod.Annotations[farMemAnnotationKey]
+	if !ok {
+		return resource.NewQuantity(0, resource.DecimalSI), nil
+	}
+
+	farMemQty, err := resource.ParseQuantity(farMemAnnotationVal)
+	if err != nil {
+		return resource.NewQuantity(0, resource.DecimalSI), fmt.Errorf("failed to parse far memory annotation %s: %s", farMemAnnotationVal, err)
+	}
+
+	return &farMemQty, nil
+}
+
+// TODO: dedup this function with the identical one in memory manager pkg.
+func farMemAnnotationKey(containerName string) string {
+	return containerName + "/far-mem"
+}
+
 // configureContainerSwapResources configures the swap resources for a specified (linux) container.
 // Swap is only configured if a swap cgroup controller is available.
 func (m *kubeGenericRuntimeManager) configureContainerSwapResources(ctx context.Context, lcr *runtimeapi.LinuxContainerResources, pod *v1.Pod, container *v1.Container) {

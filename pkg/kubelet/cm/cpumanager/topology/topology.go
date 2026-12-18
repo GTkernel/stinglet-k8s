@@ -361,7 +361,7 @@ func Discover(logger klog.Logger, machineInfo *cadvisorapi.MachineInfo) (*CPUTop
 
 	return &CPUTopology{
 		NumCPUs:        machineInfo.NumCores,
-		NumSockets:     machineInfo.NumSockets,
+		NumSockets:     CPUDetails.Sockets().Size(),
 		NumCores:       numPhysicalCores,
 		NumNUMANodes:   CPUDetails.NUMANodes().Size(),
 		NumUncoreCache: CPUDetails.UncoreCaches().Size(),

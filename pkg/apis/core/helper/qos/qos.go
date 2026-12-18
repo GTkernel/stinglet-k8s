@@ -21,6 +21,7 @@ package qos
 import (
 	"k8s.io/apimachinery/pkg/util/sets"
 	utilfeature "k8s.io/apiserver/pkg/util/feature"
+	"k8s.io/klog/v2"
 	"k8s.io/kubernetes/pkg/apis/core"
 	"k8s.io/kubernetes/pkg/features"
 )
@@ -152,4 +153,29 @@ func hasQoSComputeResources(resources *core.ResourceRequirements) bool {
 		}
 	}
 	return false
+}
+
+// TODO: dedup this function with the similar one in memory manager pkg.
+// If getFarMemoryLimit returns an error, it also returns a 0 quantity, because the caller is a
+// function that can't return errors. So the caller logs the error, but then continues execution
+// normally => having a 0 quantity makes its code simpler.
+func getFarMemoryLimit(pod *core.Pod, container *core.Container) (*resource.Quantity, error) {
+	farMemAnnotationKey := farMemAnnotationKey(container.Name)
+
+	farMemAnnotationVal, ok := pod.Annotations[farMemAnnotationKey]
+	if !ok {
+		return resource.NewQuantity(0, resource.DecimalSI), nil
+	}
+
+	farMemQty, err := resource.ParseQuantity(farMemAnnotationVal)
+	if err != nil {
+		return resource.NewQuantity(0, resource.DecimalSI), fmt.Errorf("failed to parse far memory annotation %s: %s", farMemAnnotationVal, err)
+	}
+
+	return &farMemQty, nil
+}
+
+// TODO: dedup this function with the identical one in memory manager pkg.
+func farMemAnnotationKey(containerName string) string {
+	return containerName + "/far-mem"
 }

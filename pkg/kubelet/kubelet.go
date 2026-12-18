@@ -3245,6 +3245,7 @@ func (kl *Kubelet) HandlePodAdditions(ctx context.Context, pods []*v1.Pod) {
 			UpdateType: kubetypes.SyncPodCreate,
 			StartTime:  start,
 		})
+		klog.InfoS("syncadd time", "time", time.Since(start))
 	}
 	// Admitted pods with DeletionTimestamp set are still pushed here so RetryPendingAllocations
 	// clears any backfilled PodResizePending condition with DeferredResizeResolutionTerminated.
